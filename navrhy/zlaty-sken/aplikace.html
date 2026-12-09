@@ -1,0 +1,1666 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4fa3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skoliometr">
+<meta name="author" content="Tomáš Debowski">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;height:100%}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Skoliometr</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Same family as Posturální profil: dark measuring stage with glass controls, light result card, gold primary action.
+   Landscape = measuring (Bunnell dial, tap anywhere records), portrait = results. Everything else lives in the menu. */
+:root{
+  --bg:#f2f4f8; --surface:#ffffff; --surface2:#f4f6fa; --ink:#14213d; --muted:#5b6782; --line:#d8deea;
+  --accent:#1f4fa3; --accent-soft:#e5ecf9; --accent-ink:#ffffff; --gold:#b9861d; --pt:#f5c95c;
+  --ok:#2f7d4f; --warn:#b4541a; --bad:#c0392b; --ok-bg:#e3f2e8; --warn-bg:#fbeadf; --bad-bg:#f9e0dc;
+  --s-th:#1f4fa3; --s-tl:#7650a8; --s-l:#b4541a;
+  --stage:#0d1017; --glass:rgba(20,24,34,.58); --glass-line:rgba(255,255,255,.16); --on-glass:#ffffff; --on-glass-dim:rgba(255,255,255,.62);
+  --aim:#3dff6e; --near:#ffd23d; --far:#ff5a4e;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1322; --surface:#141d31; --surface2:#1a2540; --ink:#e6ebf5; --muted:#9ba7c0; --line:#28344f;
+  --accent:#79a4f2; --accent-soft:#1b2a4a; --accent-ink:#0c1322; --gold:#e3b653;
+  --ok:#6cc792; --warn:#f0a06a; --bad:#f2786b; --ok-bg:#17321f; --warn-bg:#3a2214; --bad-bg:#3d1b18;
+  --s-th:#79a4f2; --s-tl:#b89deb; --s-l:#f0a06a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1322; --surface:#141d31; --surface2:#1a2540; --ink:#e6ebf5; --muted:#9ba7c0; --line:#28344f;
+  --accent:#79a4f2; --accent-soft:#1b2a4a; --accent-ink:#0c1322; --gold:#e3b653;
+  --ok:#6cc792; --warn:#f0a06a; --bad:#f2786b; --ok-bg:#17321f; --warn-bg:#3a2214; --bad-bg:#3d1b18;
+  --s-th:#79a4f2; --s-tl:#b89deb; --s-l:#f0a06a; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html{background:#0d1017}
+body{margin:0;background:#0d1017;color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0}
+h2{font-size:1.1rem;font-weight:700}
+h3{font-size:1rem;font-weight:700}
+p{margin:0}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card,.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:600;font-size:.92rem;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer}
+.btn.primary{background:var(--pt);border-color:var(--pt);color:#14213d}
+.btn.blue{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad);background:transparent}
+.btn.big{min-height:54px;font-size:1rem;width:100%;border-radius:27px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn:active{transform:scale(.98)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600;background:var(--surface2);color:var(--ink);white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.xbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.mark{width:36px;height:36px;border-radius:10px;background:#1f4fa3;display:grid;place-items:center;flex:none;color:var(--pt)}
+.mark svg{width:22px;height:22px}
+
+/* ---------- výsledky (na výšku) ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.rhead{flex:none;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px))}
+.rhead .t{flex:1;min-width:0;display:grid;line-height:1.2}
+.rhead .t b{font-size:1.05rem}
+.rhead .t span{font:500 .75rem var(--f-num);color:var(--muted)}
+.sbody{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px max(14px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));display:grid;gap:12px;align-content:start}
+.sbody>*{max-width:680px;width:100%;margin:0 auto}
+.pfield{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 10px 0 14px;min-height:52px;cursor:pointer;text-align:left}
+.pfield span{font-size:.85rem;color:var(--muted);flex:none}
+.pfield b{flex:1;min-width:0;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px;background:var(--stage);color:#fff;border:0;text-align:left;cursor:pointer}
+.go .ph{width:58px;height:34px;border:2px solid var(--pt);border-radius:7px;flex:none;position:relative}
+.go .ph::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--aim)}
+.go span{flex:1;min-width:0;display:grid;gap:1px}
+.go b{font-size:.98rem}
+.go small{font-size:.8rem;color:var(--on-glass-dim)}
+.go i{font-style:normal;flex:none;background:var(--pt);color:#14213d;font-weight:700;border-radius:20px;padding:9px 14px;font-size:.9rem}
+.rlist{display:grid;gap:10px}
+.rr{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.rr.ok{border-left-color:var(--ok)} .rr.warn{border-left-color:var(--warn)} .rr.bad{border-left-color:var(--bad)}
+.rr .top{display:flex;align-items:baseline;gap:10px}
+.rr .nm{flex:1;min-width:0}
+.rr .nm b{font-size:1rem}
+.rr .nm code{font:500 .78rem var(--f-num);color:var(--muted);margin-left:6px}
+.rr .val{font:600 2rem/1 var(--f-num);font-variant-numeric:tabular-nums}
+.rr .sd{font:600 1rem var(--f-num);margin-left:4px}
+.rr.ok .val,.rr.ok .sd{color:var(--ok)} .rr.warn .val,.rr.warn .sd{color:var(--warn)} .rr.bad .val,.rr.bad .sd{color:var(--bad)}
+.rr .none{color:var(--muted);font-size:.9rem}
+.rbar{position:relative;height:12px;border-radius:6px;margin:4px 0 0}
+.rbar .z{position:absolute;inset:0;border-radius:6px}
+.rbar .c{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);opacity:.35}
+.rbar .t{position:absolute;top:1px;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:var(--ink);opacity:.55}
+.rbar .m{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.rbar .m.ok{background:var(--ok)} .rbar .m.warn{background:var(--warn)} .rbar .m.bad{background:var(--bad)}
+.rscale{display:flex;justify-content:space-between;font:500 .7rem var(--f-num);color:var(--muted)}
+.rmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tchip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;font:500 .8rem var(--f-num);padding:4px 10px;cursor:pointer;min-height:30px}
+.tchip.arm{background:var(--bad);border-color:var(--bad);color:#fff}
+.delta{font:500 .78rem var(--f-num);color:var(--muted)}
+.delta.sig{color:var(--bad);font-weight:600}
+.f{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}
+.f input,.f select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;width:100%;min-height:46px}
+.resfoot{flex:none;display:grid;gap:8px;padding:10px max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--surface)}
+.resfoot>*{max-width:680px;width:100%;margin:0 auto}
+.sstate{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;font-size:.85rem;font-weight:600;color:var(--muted);min-height:22px;padding:0;cursor:pointer}
+.sstate.ok{color:var(--ok)} .sstate.warn{color:var(--warn)}
+.brk{flex-basis:100%;height:0}
+.rfrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chartBox{position:relative;width:100%;aspect-ratio:16/9}
+.chartBox canvas{position:absolute;inset:0;width:100%;height:100%}
+.simctl{display:grid;gap:8px;border:1px dashed var(--warn);border-radius:var(--r);padding:10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+
+/* ---------- úvod (na výšku): tmavá scéna jako Posturální profil ---------- */
+#app{background:var(--stage);color:#fff}
+#app .xbtn{background:var(--glass);border-color:var(--glass-line);color:#fff}
+.rhead .t span{color:var(--on-glass-dim)}
+.home{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:560px;width:100%;margin:0 auto}
+.hero{margin:0;flex:1 1 auto;display:grid;align-content:center;justify-items:center;gap:2px}
+.hz{position:relative;display:block;width:min(100%,440px);filter:drop-shadow(0 0 1px rgba(170,205,255,.55)) drop-shadow(0 18px 14px rgba(0,0,0,.55)) drop-shadow(0 34px 30px rgba(0,0,0,.35));animation:tzFloat 7s ease-in-out infinite}
+.hz img{display:block;width:100%;height:auto;max-height:34vh;object-fit:contain;user-select:none;-webkit-user-select:none;pointer-events:none}
+@keyframes tzFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.hz{animation:none}}
+.iconbtn{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.iconbtn svg{width:20px;height:20px}
+@media (max-height:500px){.hz img{max-height:28vh}.hero figcaption{display:none}.home{gap:8px}.hbtn.primary{min-height:52px}.hbtn{min-height:46px}}
+/* zlatý sken přes záda v úvodním obrázku */
+.hz .hscan{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.hz .hread{position:absolute;left:4%;bottom:7%;display:flex;align-items:baseline;gap:6px;padding:5px 10px 5px 9px;border-radius:999px;background:rgba(13,16,23,.62);border:1px solid rgba(245,201,92,.5);color:#f5c95c;font:600 13px var(--f-num);letter-spacing:.02em;opacity:0;-webkit-transition:opacity .5s;transition:opacity .5s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hz .hread span{font:600 10px var(--f-ui);letter-spacing:.12em;color:rgba(245,201,92,.75)}
+.hz .hread.on{opacity:1}
+/* autorská značka (stejná jako v aplikaci Cobbův úhel) */
+.author{margin:2px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;font:500 11px var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:#8592ad}
+.author b{font-weight:600;color:#c9d5ec}
+.author i{display:block;width:18px;height:1.5px;border-radius:1px;background:#f5c95c;opacity:.85}
+.gauthor{margin:14px 0 4px;text-align:center;font-size:.8rem;color:var(--muted)}
+.hero figcaption{font-size:.85rem;color:var(--on-glass-dim);letter-spacing:.02em}
+.cur{border-radius:18px;padding:14px;display:grid;gap:10px;background:rgba(245,201,92,.08);border:1.5px solid rgba(245,201,92,.55)}
+.cur .lbl{font-size:.7rem;font-weight:700;letter-spacing:.08em;color:var(--pt)}
+.cur .who{font-weight:700;font-size:1.02rem}
+.cur .exv{display:flex;flex-wrap:wrap;gap:5px}
+.cur .rv{background:rgba(255,255,255,.08);color:#fff}
+.cur .rv.ok{background:rgba(61,255,110,.14);color:#7dffa0} .cur .rv.warn{background:rgba(255,210,61,.16);color:#ffe07a} .cur .rv.bad{background:rgba(255,90,78,.18);color:#ff9a90}
+.cur .tag{background:rgba(121,164,242,.18);color:#a9c4ff}
+.cur .st{font-size:.8rem;color:var(--on-glass-dim)}
+.cur .st.ok{color:#7dffa0} .cur .st.warn{color:#ffd23d}
+.cur .bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cur .bt button{min-height:46px;border-radius:23px;border:1px solid var(--glass-line);background:rgba(255,255,255,.08);color:#fff;font-weight:600;cursor:pointer}
+.cur .bt button.go2{background:var(--pt);border-color:var(--pt);color:#14213d}
+.hgrow{flex:1;min-height:6px}
+.hbtns{display:grid;gap:10px}
+.hrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hbtn{min-height:56px;border-radius:28px;border:1px solid var(--glass-line);background:rgba(255,255,255,.07);color:#fff;font:600 1rem var(--f-ui);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0 14px}
+.hbtn.primary{min-height:64px;border-radius:32px;background:var(--pt);border-color:var(--pt);color:#14213d;font-size:1.1rem;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.hbtn.ghost{min-height:48px;background:transparent;border-color:transparent;color:var(--on-glass-dim);font-weight:500}
+.guide h2{font-size:1.1rem}.guide h3{font-size:.95rem;margin-top:6px}
+.guide ul,.gsteps{margin:0;padding-left:1.2em;display:grid;gap:7px}.guide li{line-height:1.45}
+.guide summary{font-weight:700;font-size:1.02rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"";flex:none;width:9px;height:9px;margin-top:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+.guide details[open] summary::after{transform:rotate(-135deg);margin-top:10px}
+.guide details[open] summary{margin-bottom:4px}
+.hbtn:active{transform:scale(.98)}
+#app .simctl{color:#fff}
+
+/* ---------- složky pacientů ---------- */
+.fold,.exrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;color:var(--ink)}
+.fold:active,.exrow:active{background:var(--surface2)}
+.fic{width:46px;height:46px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none;position:relative}
+.fic b{position:absolute;bottom:6px;font:600 .62rem var(--f-num);color:var(--accent)}
+.ft{flex:1;min-width:0;display:grid;gap:1px}
+.ft b{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft span{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold svg.i:last-child,.exrow svg.i:last-child{color:var(--muted);width:18px;height:18px}
+.flist{display:grid;gap:8px}
+.exd{flex:none;width:62px;display:grid;line-height:1.2}
+.exd b{font:600 .95rem var(--f-num)}
+.exd span{font:500 .72rem var(--f-num);color:var(--muted)}
+.exv{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.rv{display:inline-flex;gap:4px;align-items:baseline;border-radius:8px;padding:3px 7px;background:var(--surface2);font:500 .78rem var(--f-num);white-space:nowrap}
+.rv i{font-style:normal;color:var(--muted)}
+.rv.ok{background:var(--ok-bg);color:var(--ok)} .rv.warn{background:var(--warn-bg);color:var(--warn)} .rv.bad{background:var(--bad-bg);color:var(--bad)}
+.rv.ok i,.rv.warn i,.rv.bad i{color:inherit;opacity:.75}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:3px 7px;background:var(--accent-soft);color:var(--accent);font-size:.74rem;font-weight:600}
+.tag svg{width:13px;height:13px}
+.phead{display:flex;align-items:center;gap:12px}
+.phead .ft b{font-size:1.25rem}
+.search{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
+.badge{display:inline-block;border-radius:6px;padding:2px 7px;font-size:.72rem;font-weight:700;background:var(--warn-bg);color:var(--warn)}
+.pbtn{flex:none;width:52px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:grid;place-items:center;cursor:pointer;padding:0}
+.prow{display:flex;gap:8px}
+.prow .pfield{flex:1;min-width:0}
+.pfield small{display:block;font:500 .72rem var(--f-num);color:var(--muted)}
+
+/* ---------- stránky z menu ---------- */
+#page{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.view{display:grid;gap:12px;align-content:start}
+.field{display:grid;gap:4px}
+.field input,.field select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;min-height:44px;width:100%;font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:8px;border-bottom:1px solid var(--line)}
+.switch:last-child{border-bottom:0}
+.switch input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.prose{display:grid;gap:8px}
+.prose ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.diagram{width:100%;max-width:360px;height:auto;display:block}
+.peaks{display:grid;gap:6px}
+.peak{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-block:6px}
+.peak:last-child{border-bottom:0}
+.plist{list-style:none;margin:0;padding:0;display:grid}
+.plist li button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:12px 2px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.plist li:last-child button{border-bottom:0}
+.plist .code{font-weight:700}
+.tableWrap{overflow-x:auto}
+.hist{border-collapse:collapse;width:100%;font-size:.88rem;min-width:420px}
+.hist th,.hist td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.hist td.v{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+
+/* ---------- měření (na šířku): tmavá scéna, skleněné ovládání ---------- */
+#studio{position:fixed;inset:0;z-index:30;background:var(--stage);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--on-glass)}
+#stage{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
+#sCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);border:1px solid var(--glass-line);color:var(--on-glass)}
+.stop{position:absolute;top:calc(10px + var(--st,0px));left:calc(10px + var(--sl,0px));right:calc(10px + var(--sr,0px));display:flex;gap:8px;align-items:center;pointer-events:none}
+.stop>*{pointer-events:auto}
+.sgrow{flex:1}
+.srot{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:var(--stage);pointer-events:none}
+.srot svg{width:158px;height:132px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.srot .ph{transform-origin:60px 60px;animation:sRot 2.6s cubic-bezier(.6,0,.3,1) infinite}
+.srot .ar{stroke:var(--pt)}
+.srot b{font-size:1.35rem}.srot span{color:var(--on-glass-dim);max-width:280px}
+@keyframes sRot{0%,20%{transform:rotate(0)}55%,85%{transform:rotate(90deg)}100%{transform:rotate(0)}}
+#studio.rot .srot{display:flex}
+
+#studio.rot .regs,#studio.rot #sUndo,#studio.rot #sMenu,#studio.rot .sbot,#studio.rot .sgrow{visibility:hidden}
+#stage.narrow .stop{gap:6px}
+#stage.narrow .gbtn{width:42px;height:42px}
+#stage.narrow .regs{flex:1 1 auto;min-width:0;gap:2px}
+#stage.narrow .reg{flex:1;justify-content:center;padding:0 6px;height:38px}
+#stage.narrow .reg .d{display:none}
+#stage.narrow .sgrow{display:none}
+.regs{display:flex;gap:4px;padding:4px;border-radius:24px}
+.reg{display:flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 14px;border-radius:20px;border:2px solid transparent;background:transparent;color:var(--on-glass-dim);font:600 .9rem var(--f-num);cursor:pointer}
+.reg .d{display:flex;gap:3px}
+.reg .d i{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor}
+.reg .d i.f{background:var(--pt);border-color:var(--pt)}
+.reg.cur{border-color:var(--aim);color:var(--aim)}
+.reg.done:not(.cur){color:var(--pt)}
+.gbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.gbtn:active,.reg:active{background:rgba(255,255,255,.22)}
+.sbot{position:absolute;left:calc(12px + var(--sl,0px));right:calc(12px + var(--sr,0px));bottom:calc(12px + var(--sb,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.sbot>*{pointer-events:auto}
+.tbtn{height:48px;border-radius:24px;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;font:600 .85rem var(--f-num);cursor:pointer}
+.tbtn[aria-pressed="true"]{color:var(--pt)}
+.shint{flex:1;text-align:center;font-size:.8rem;color:var(--on-glass-dim);padding-bottom:14px;pointer-events:none!important}
+.shut{display:grid;justify-items:center;gap:4px}
+.shut small{font:600 .7rem var(--f-num);letter-spacing:.12em;color:var(--on-glass-dim)}
+.shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.18);cursor:pointer;box-shadow:0 0 0 3px rgba(0,0,0,.35);display:grid;place-items:center;padding:0;color:#fff;font:600 1.4rem var(--f-num)}
+.shutter i{width:52px;height:52px;border-radius:50%;background:var(--far);transition:all .15s}
+.shutter.rec i{width:26px;height:26px;border-radius:6px}
+.shutter.count i{display:none}
+.shutter:active{transform:scale(.95)}
+.scount{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,16,23,.72);font:600 10rem/1 var(--f-num);color:var(--pt);pointer-events:none}
+
+/* ---------- nabídka, listy, toast ---------- */
+.menu{position:absolute;z-index:45;top:calc(64px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:min(290px,calc(100% - 20px));max-height:calc(100% - 80px);overflow:auto;padding:8px;border-radius:20px;background:#1a2030;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 40px rgba(0,0,0,.5);display:grid;gap:4px;color:#fff}
+#stage .menu{top:calc(64px + var(--st,0px));right:calc(10px + var(--sr,0px));max-height:calc(100% - 76px - var(--st,0px) - var(--sb,0px))}
+#safeProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.topt{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 12px;border-radius:14px;border:0;background:transparent;color:#fff;text-align:left;cursor:pointer;width:100%}
+.topt:active{background:rgba(255,255,255,.1)}
+.topt span{flex:1;display:grid;gap:1px;min-width:0}
+.topt b{font-size:.95rem;font-weight:600}
+.topt small{font-size:.75rem;color:var(--on-glass-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topt .ck{color:var(--pt);stroke-width:2.4;visibility:hidden}
+.topt[aria-checked="true"] .ck{visibility:visible}
+.msep{height:1px;background:rgba(255,255,255,.12);margin:2px 8px}
+.overlay{position:fixed;inset:0;background:rgba(5,8,14,.55);z-index:50;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));overflow:auto}
+.sheetBox{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;width:min(520px,100%);display:grid;gap:14px;box-shadow:0 18px 50px rgba(0,0,0,.35);max-height:calc(100% - 24px);overflow:auto}
+.startHero{display:grid;gap:8px}
+.startHero h1{font-size:1.9rem;line-height:1.1;font-weight:700}
+.steps{margin:0;padding-left:1.3em;display:grid;gap:8px;color:rgba(255,255,255,.8)}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,24,34,.92);color:#fff;border:1px solid rgba(255,255,255,.16);padding:10px 16px;border-radius:14px;font-weight:600;font-size:.9rem;z-index:60;max-width:calc(100% - 32px);text-align:center}
+#simBanner{position:fixed;left:0;right:0;top:0;z-index:55;background:var(--pt);color:#14213d;font-size:.78rem;padding:4px 12px;text-align:center;pointer-events:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<div id="simBanner" hidden>Simulace: senzory nejsou v tomto okně dostupné</div>
+<div id="app">
+  <header class="rhead">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 16a9 9 0 0 1 18 0"/><circle cx="8.5" cy="13.2" r="2.2" fill="currentColor" stroke="none"/></svg></div>
+    <div class="t"><b>Skoliometr</b><span id="examDate"></span></div>
+    <button class="xbtn" id="menuBtn" aria-label="Nabídka"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="18.5" r="1.2"/></svg></button>
+  </header>
+  <main class="home" id="v-measure" aria-label="Úvod">
+    <figure class="hero" aria-hidden="true">
+      <span class="hz"><img src="data:image/webp;base64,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" alt="" width="824" height="453" draggable="false"></span>
+      <figcaption>Rotace trupu v Adamsově předklonu</figcaption>
+    </figure>
+    <div id="curCard"></div>
+    <div class="hbtns">
+      <button class="hbtn primary" id="tPatient"><svg class="i" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 21c1.4-3.8 4-5.8 7-5.8"/><path d="M18 14v6M15 17h6"/></svg><span>Nový pacient</span></button>
+      <button class="hbtn" id="tNew"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="2.5"/><path d="M12 10v4M10 12h4"/></svg><span>Nové měření</span></button>
+      <div class="hrow">
+        <button class="hbtn ghost" id="tFolders"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Složky</span></button>
+        <button class="hbtn ghost" id="tGuide"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/></svg><span>Návod</span></button>
+      </div>
+    </div>
+    <p class="author"><i aria-hidden="true"></i><span>© <b>Tomáš Debowski</b></span><i aria-hidden="true"></i></p>
+    <div class="simctl" id="simCtl" hidden>
+      <span class="label">Simulace pacienta</span>
+      <label class="small" for="simAtr">Skutečná rotace trupu: <b class="num" id="simAtrVal">6,0°</b></label>
+      <input type="range" id="simAtr" min="-15" max="15" step="0.5" value="6">
+      <button class="btn" id="simPlace">Zvednout a znovu přiložit</button>
+    </div>
+  </main>
+</div>
+
+<section id="page" hidden>
+  <header class="rhead"><button class="xbtn" id="pageBack" aria-label="Zpět"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="t"><b id="pageTitle"></b></div></header>
+  <div class="sbody" id="main">
+    <div id="v-patients" class="view" hidden>
+      <div class="row"><input class="search" id="pSearch" type="search" placeholder="Hledat pacienta" autocomplete="off" style="flex:1;width:auto"><button class="btn blue" id="newPatient2"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nový</button></div>
+      <div class="flist" id="plist"></div>
+    </div>
+    <div id="v-folder" class="view" hidden>
+      <div class="card">
+        <div class="phead"><div class="fic"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div class="ft"><b id="pdTitle"></b><span id="pdMeta"></span></div></div>
+        <button class="btn primary big" id="measurePatient"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="2.5"/></svg>Měřit tohoto pacienta</button>
+      </div>
+      <div class="card" id="trendCard">
+        <div class="row" style="justify-content:space-between"><h3>Vývoj</h3><div class="legend"><span><i style="background:var(--s-th)"></i>Th</span><span><i style="background:var(--s-tl)"></i>Th‑L</span><span><i style="background:var(--s-l)"></i>L</span></div></div>
+        <div class="chartBox"><canvas id="trend"></canvas></div>
+        <p class="small muted">Nahoře P, dole L. Změna o 3° a víc mezi kontrolami je červeně, menší je v pásmu chyby měření.</p>
+      </div>
+      <h3 style="margin:4px 2px 0">Vyšetření <span class="muted num" id="exCount"></span></h3>
+      <div class="flist" id="exList"></div>
+      <div class="card">
+        <div class="rfrow"><button class="btn" id="copyReport">Kopírovat zprávu</button><button class="btn" id="shareReport">Sdílet zprávu</button></div>
+        <div class="rfrow"><button class="btn" id="exportCsv">Export CSV</button><button class="btn danger" id="delPatient">Smazat pacienta</button></div>
+      </div>
+    </div>
+    <div id="v-exam" class="view" hidden>
+      <div class="row" style="justify-content:space-between"><div class="ft"><b id="exTitle" style="font-size:1.15rem"></b><span id="exMeta"></span></div><span id="exBadge"></span></div>
+      <div class="rlist" id="exRegions"></div>
+      <div class="card" id="exScan">
+        <div class="row" style="justify-content:space-between"><h3>Sken páteře C7 → S1</h3><span class="small muted" id="scanSource"></span></div>
+        <div class="chartBox" style="aspect-ratio:16/10"><canvas id="scanChart"></canvas></div>
+        <div class="peaks" id="peaks"></div>
+      </div>
+      <div class="card" id="exNoteCard"><span class="label">Poznámka</span><p id="exNote"></p></div>
+      <label class="f" id="exNoteEdit">Poznámka<input id="exNoteIn" placeholder="např. stav po korzetu, bolest, sport" autocomplete="off"></label>
+      <p class="sstate" id="saveState"></p>
+      <button class="btn primary big" id="exFinish">Ukončit vyšetření</button>
+      <div class="rfrow"><button class="btn" id="exCopy"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Do karty</button><button class="btn" id="exShare">Sdílet zprávu</button></div>
+      <button class="btn danger" id="exDelete">Smazat vyšetření</button>
+    </div>
+    <div id="v-guide" class="view guide" aria-label="Návod a klinický postup" hidden>
+      <div class="card">
+        <h2>Ovládání</h2>
+        <ol class="gsteps">
+          <li><b>Nový pacient</b> založí složku a rovnou spustí měření. <b>Nové měření</b> jde rovnou na měření; pacienta vyberete až při ukončení (nebo měření zahodíte). Kontrolu známého pacienta spustíte ve Složkách tlačítkem Měřit tohoto pacienta.</li>
+          <li>Otočte telefon na šířku a postavte ho napříč zády na dlouhou hranu, displejem k sobě. Výřez mezi palci nechte nad trny.</li>
+          <li><b>Klepnutím kamkoli</b> na displej zapíšete hodnotu. Po třech přiloženích aplikace sama přejde na další oblast (Th → Th‑L → L). Šipka <b>↶</b> vrátí poslední zápis, šipka <b>‹</b> vede zpět na úvod.</li>
+          <li><b>Sken</b>: červené tlačítko spustí samospoušť, telefon položte na C7 a pomalu ho veďte ke kříži. Zvednutím sken skončí a aplikace najde vrcholy.</li>
+          <li>Otočte telefon na výšku a uvidíte výsledky. Vše se samo ukládá do složky pacienta.</li>
+        </ol>
+        <p class="small muted">Poprvé a po výměně obalu proveďte <b>kalibraci nuly</b> (Nastavení, telefon na stole na hraně, otočit dokola). Pokud telefon držíte palci za spodní hranu, proveďte i <b>kalibraci úchopu</b>.</p>
+        <button class="btn" id="gSettings">Otevřít nastavení a kalibraci</button>
+      </div>
+      <details class="card" open>
+        <summary>Klinický postup: Adamsův předklonový test</summary>
+        <h3>Příprava</h3>
+        <ul>
+          <li>Pacient svlečený do pasu, bosý, záda dobře osvětlená. Delší vlasy stažené.</li>
+          <li>Stoj spatný nebo chodidla na šířku pánve, kolena propnutá, váha rovnoměrně na obou nohách.</li>
+          <li>Zkontrolujte výšku pánve. Při rozdílu délky dolních končetin podložte kratší končetinu, nebo měřte v sedu, jinak naměříte rotaci z šikmé pánve.</li>
+        </ul>
+        <h3>Předklon</h3>
+        <ul>
+          <li>Pacient se pomalu předklání, paže volně visí, dlaně u sebe, hlava uvolněná, kolena propnutá.</li>
+          <li>Stojíte za pacientem, oči v úrovni zad. Bederní oblast se nejlépe hodnotí v menším předklonu, hrudní v hlubším. Pacienta zastavte v úrovni, kde je val nejvýraznější.</li>
+        </ul>
+        <h3>Měření</h3>
+        <ul>
+          <li>Telefon přiložte kolmo k páteři, středem na trny, bez tlaku. Nepřitlačujte jednu stranu.</li>
+          <li>Měřte postupně hrudní (Th), hrudně-bederní (Th‑L) a bederní (L) oblast, v každé nejvyšší hodnotu.</li>
+          <li>Každou oblast přiložte třikrát (pacient se mezi tím může narovnat). Aplikace počítá průměr a rozptyl.</li>
+          <li>Při kontrolách měřte stejně: stejný stoj, stejná poloha vyšetřujícího, nejlépe stejný terapeut.</li>
+        </ul>
+      </details>
+      <details class="card">
+        <summary>Sken páteře: jak ho číst</summary>
+        <h3>Co sken ukazuje</h3>
+        <ul>
+          <li>Křivka je průběh rotace trupu (ATR) od C7 (vlevo) ke kříži (vpravo). Nad nulou je val vpravo, pod nulou vlevo. Čárkované čáry jsou hranice 5° a 7°.</li>
+          <li>Vodorovná osa je poloha v procentech délky zad. Aplikace ji odhaduje ze sklonu zad, který se při posunu po předkloněném trupu plynule mění. Když sklon nestačí (krátký nebo nerovný pohyb), použije čas. Pod grafem vidíte, z čeho poloha vzešla.</li>
+          <li>Oblasti jsou dané podílem délky: hrudní 0–50 %, hrudně-bederní 50–68 %, bederní 68–100 %. Hranice jsou přibližné, u malých dětí a velmi vysokých pacientů se mohou posunout.</li>
+        </ul>
+        <h3>Vrcholy</h3>
+        <ul>
+          <li>V každé oblasti aplikace najde nejvyšší rotaci a ukáže, kde leží. Vrchol značí, kde je val největší, tedy kam přiložit telefon k bodovému měření.</li>
+          <li><b>Dvojitý oblouk:</b> rotace aspoň 3° na obě strany v jednom skenu (typicky hrudní vpravo a bederní vlevo). Odpovídá dvouobloukové křivce; ověřte ji bodovým měřením v obou vrcholech.</li>
+          <li>Pokud má bodové měření v téže oblasti, u vrcholu uvidíte i bodovou hodnotu a rozdíl.</li>
+        </ul>
+        <h3>Jak skenovat</h3>
+        <ul>
+          <li>Pacient v předklonu, telefon na šířku napříč zády, výřez nad trny. Začněte u C7, po samospoušti veďte telefon plynule ke kříži asi 5–10 s, lehce, bez tlaku a bez kolébání.</li>
+          <li>Sken ukončíte zvednutím telefonu. Udělejte raději dva a porovnejte, zda vrcholy vycházejí na stejném místě.</li>
+        </ul>
+        <h3>Sken, nebo bodové měření?</h3>
+        <ul>
+          <li><b>Sken je mapa, bodové měření je výsledek.</b> Do dokumentace a k rozhodnutí o RTG platí průměr ze tří bodových přiložení v místě vrcholu, protože tak byl skoliometr ověřen (Bunnell).</li>
+          <li>Hodnota ze skenu se od bodové může lišit o několik stupňů oběma směry: telefon se při posunu kolébá, mění se tlak a pacient se v předklonu pohybuje. Sken také měří v jedné hloubce předklonu, kdežto bodově můžete pro každou oblast zvolit tu nejlepší.</li>
+          <li>Shodu skenu tohoto typu s bodovým měřením zatím nikdo neověřil. Aplikace proto u každého vrcholu ukazuje rozdíl proti bodovému měření, abyste si shodu mohli ověřit na vlastních pacientech.</li>
+        </ul>
+      </details>
+      <details class="card">
+        <summary>Jak výsledky vyhodnocovat</summary>
+        <ul>
+          <li><b>ATR (úhel rotace trupu)</b> není Cobbův úhel. Ukazuje rotační složku deformity a slouží ke screeningu a sledování.</li>
+          <li><b>Pod 5°</b> (zelená): běžná asymetrie. <b>5–6°</b> (žlutá): sledovat, opakovat. <b>7° a víc</b> (červená): doporučení k RTG. Hranici 7° navrhl Bunnell (1984); odpovídá zhruba Cobbovu úhlu 20°. Hranice lze změnit v Nastavení.</li>
+          <li><b>Chyba měření:</b> opakované měření skoliometrem se běžně liší o 1–2°. Změnu do 3° mezi kontrolami nepovažujte za skutečné zlepšení ani zhoršení. Aplikace ji v grafu vývoje nevybarvuje.</li>
+          <li>Výsledek zkreslí rozdíl délky končetin, pokrčená kolena, natočení pacienta, přitlačení telefonu a prsty pod hranou telefonu.</li>
+          <li><b>Diagnózu</b> skoliózy stanoví RTG s Cobbovým úhlem. Fotodokumentaci postavení vede aplikace Posturální profil.</li>
+        </ul>
+      </details>
+      <p class="gauthor">Autor aplikace: Tomáš Debowski © 2026</p>
+    </div>
+    <div id="v-settings" class="view" aria-label="Nastavení" hidden>
+      <div class="card">
+        <h2>Kalibrace nuly</h2>
+        <p class="small muted">Stačí dva kroky a nic se neklepe: postavte telefon na stůl na hranu, na které měříte, a nechte ho chvíli v klidu. Po pípnutí ho otočte dokola displejem od sebe. Aplikace sama pozná hranu a odečte vliv tlačítek, krytu i nerovného stolu. Náklon telefonu k vám nebo od vás měření neovlivňuje.</p>
+        <div id="calSteps"></div>
+        <p id="calText"></p>
+        <div class="row"><button class="btn primary" id="calBtn">Začít kalibraci</button><button class="btn ghost" id="calReset">Zrušit všechny kalibrace</button></div>
+      </div>
+      <div class="card">
+        <h2>Kalibrace úchopu (palce)</h2>
+        <p class="small muted">Když telefon při měření držíte palci za spodní hranu, leží na palcích, ne na trupu. Rozdílná výška palců posune měření vždy na stejnou stranu, asi o 1° na každé 2 mm. Postavte telefon na stůl na hranu a pusťte ho, aplikace si přečte hodnotu. Pak ho na stejném místě podložte palci přesně jako při měření a držte v klidu. Rozdíl je chyba úchopu a aplikace ji odečte. Opakuje se třikrát. Nejdřív proveďte kalibraci nuly.</p>
+        <p id="gripText"></p>
+        <div class="row"><button class="btn primary" id="gripBtn">Začít kalibraci úchopu</button><button class="btn ghost" id="gripReset">Zrušit kalibraci úchopu</button></div>
+      </div>
+      <div class="card">
+        <h2>Jak držet telefon</h2>
+        <svg class="diagram" viewBox="0 0 360 150" role="img" aria-label="Telefon leží napříč zády, fotoaparát ke zvolené straně pacienta">
+          <path d="M30 120 C 90 40, 270 40, 330 120" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>
+          <path d="M180 30 v 100" stroke="var(--muted)" stroke-dasharray="4 5"/>
+          <g transform="rotate(-6 180 58)"><rect x="100" y="44" width="160" height="30" rx="7" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/><circle id="dgCam" cx="248" cy="59" r="5" fill="var(--accent)"/></g>
+          <text x="14" y="142" font-size="13" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif" id="dgLeft">levá strana pacienta</text>
+          <text x="346" y="142" font-size="13" fill="var(--muted)" text-anchor="end" font-family="IBM Plex Sans, sans-serif" id="dgRight">pravá strana pacienta</text>
+          <text x="186" y="26" font-size="12" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif">trny obratlů</text>
+        </svg>
+        <label class="field"><span class="label">Fotoaparát (horní hrana telefonu) míří k pacientově</span>
+          <select id="camSide"><option value="right">pravé straně</option><option value="left">levé straně</option></select></label>
+        <label class="field"><span class="label">Při měření na hraně (displej k sobě) stojím</span>
+          <select id="standSide"><option value="behind">za pacientem (vidím jeho záda)</option><option value="front">před pacientem (u jeho hlavy)</option></select></label>
+        <p class="small muted">Na hraně se strana určuje podle toho, kde stojíte, a na tom, kterou hranou telefon přiložíte, nezáleží. Kontrola: zvedněte pravý konec telefonu z pohledu pacienta, aplikace musí ukázat P.</p>
+        <p class="small muted">Telefon leží displejem nahoru, nebo stojí na dlouhé hraně displejem k vám, vždy dlouhou stranou napříč a středem na trnech. Aplikace polohu pozná sama a použije její kalibraci. Zvolenou orientaci dodržujte u všech pacientů, jinak se prohodí strana.</p>
+      </div>
+      <div class="card">
+        <h2>Měření</h2>
+        <div class="grid2">
+          <label class="field"><span class="label">Práh sledování (°)</span><input id="thrWarn" type="number" min="2" max="10" step="0.5"></label>
+          <label class="field"><span class="label">Práh pro RTG (°)</span><input id="thrRef" type="number" min="3" max="15" step="0.5"></label>
+        </div>
+        <label class="field"><span class="label">Vyhlazení signálu</span>
+          <select id="smooth"><option value="fast">Rychlé (sken)</option><option value="std">Standardní</option><option value="calm">Klidné (třes ruky)</option></select></label>
+        <label class="field"><span class="label">Doba ustálení před zámkem</span>
+          <select id="stableMs"><option value="800">0,8 s</option><option value="1200">1,2 s</option><option value="1800">1,8 s</option></select></label>
+        <div>
+          <label class="field" style="padding-bottom:6px"><span class="label">Samospoušť skenu</span><select id="scanDelay"><option value="0">vypnuto, start hned</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option></select></label>
+          <label class="switch"><span>Automatický zápis po ustálení (jinak zapisuje klepnutí na displej)</span><input type="checkbox" id="autoLock"></label>
+          <label class="switch"><span>Zvukové signály</span><input type="checkbox" id="sound"></label>
+          <label class="switch"><span>Vibrace (Android)</span><input type="checkbox" id="haptic"></label>
+          <label class="switch"><span>Hlasové hlášení výsledků</span><input type="checkbox" id="voice"></label>
+          <label class="switch"><span>Hlasové povely <small class="muted">(„hrudní“, „bederní“, „měř“, „smazat“, „uložit“, „výsledek“)</small></span><input type="checkbox" id="voiceCmd"></label>
+        </div>
+      </div>
+      <div class="card prose">
+        <h2>Metodika</h2>
+        <ul class="small">
+          <li><b>ATR</b> (úhel rotace trupu) se měří v Adamsově předklonu jako náklon příčné roviny zad vůči vodorovné, stejně jako Bunnellův skoliometr s kuličkou v zakřivené trubici. Telefon čte gravitační vektor, ne kompas.</li>
+          <li>Hodnota se uloží sama, až je telefon klidný ({stable}); počítá se průměr signálu za tuto dobu. Každou oblast měřte třikrát s novým přiložením, aplikace ukáže průměr a rozptyl.</li>
+          <li><b>Prahy:</b> ATR ≥ 5° je screeningový nález k dalšímu klinickému vyšetření, ATR ≥ 7° je obvyklá indikace k RTG (podle Bunnella orientačně Cobb kolem 20° a víc). Prahy lze změnit výše.</li>
+          <li>Rozdíl do zhruba 2–3° mezi dvěma vyšetřeními je v pásmu chyby opakovaného měření, proto se jako významná zvýrazňuje změna od 3°.</li>
+          <li>Sklon zad v místě měření ukazuje, zda je měřená oblast v předklonu přibližně vodorovně. Upravte hloubku předklonu podle oblasti.</li>
+          <li>Aplikace je pracovní nástroj, ne certifikovaný zdravotnický prostředek. Nenahrazuje RTG a klinický úsudek.</li>
+        </ul>
+      </div>
+      <div class="card prose">
+        <h2>Instalace do telefonu</h2>
+        <p class="small">Aplikace funguje i bez internetu. Na iPhonu otevřete adresu v Safari a zvolte Sdílet → Přidat na plochu. Na Androidu v Chromu menu ⋮ → Instalovat aplikaci. Data pacientů zůstávají jen v tomto telefonu; u pacientů používejte kód nebo iniciály.</p>
+        <div class="row"><button class="btn" id="exportAll">Záloha všech dat (JSON)</button><label class="btn">Obnovit zálohu<input type="file" id="importAll" accept="application/json" hidden></label><button class="btn danger" id="wipeAll">Smazat všechna data</button></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div id="studio" hidden aria-label="Měření, klepnutím zapíšete hodnotu"><div id="stage">
+  <canvas id="sCanvas"></canvas>
+  <div class="srot" id="sRot" aria-live="polite">
+    <svg viewBox="-12 0 144 120" aria-hidden="true"><g class="ph"><rect x="38" y="16" width="44" height="88" rx="9"/><path d="M54 24h12"/></g><path class="ar" d="M116 36a50 50 0 0 1 0 48M112 82l4 4 4-5"/></svg>
+    <b>Otočte telefon na šířku</b>
+    <span>a přiložte ho napříč zády, středem na trny</span>
+  </div>
+  <div class="scount" id="sCount" hidden></div>
+  <div class="stop">
+    <button class="gbtn glass" id="sBack" aria-label="Zpět na úvod"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="regs glass" id="sRegs"></div>
+    <span class="sgrow"></span>
+    <button class="gbtn glass" id="sUndo" aria-label="Vrátit poslední zápis"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="gbtn glass" id="sMenu" aria-label="Nabídka"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="18.5" r="1.2"/></svg></button>
+  </div>
+  <div class="sbot">
+    <button class="tbtn glass" id="sTimer" aria-label="Samospoušť skenu"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><span id="sTimerTxt">3 s</span></button>
+    <span class="shint" id="sHint">Klepnutím kamkoli zapíšete hodnotu</span>
+    <div class="shut"><button class="shutter" id="sShutter" aria-label="Skenovat páteř"><i></i></button><small id="sShutTxt">SKEN</small></div>
+  </div>
+</div></div>
+
+<div class="menu" id="menu" hidden role="menu">
+  <button class="topt" data-a="measure" role="menuitem"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="2.5"/></svg><span><b>Měřit</b><small>nebo otočte telefon na šířku</small></span></button>
+  <button class="topt" data-a="results" role="menuitem"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10 8h4M10 12h4"/></svg><span><b>Výsledky</b><small>nebo otočte telefon na výšku</small></span></button>
+  <button class="topt" data-a="patient" role="menuitem"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span><b>Pacient</b><small id="mPat">Bez pacienta</small></span></button>
+  <button class="topt" data-a="patients" role="menuitem"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 2 5-6"/></svg><span><b>Složky pacientů</b><small>všechna vyšetření, vývoj, zprávy</small></span></button>
+    <div class="msep"></div>
+  <button class="topt" data-a="auto" role="menuitemcheckbox" aria-checked="false"><svg class="i ck" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span><b>Automatický zápis</b><small>po ustálení telefonu</small></span></button>
+  <button class="topt" data-a="clear" role="menuitem"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span><b>Smazat oblast</b><small id="mReg">hrudní</small></span></button>
+  <button class="topt" data-a="guide" role="menuitem"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/></svg><span><b>Návod a klinický postup</b><small>ovládání, Adamsův test, hodnocení</small></span></button>
+  <button class="topt" data-a="settings" role="menuitem"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span><b>Nastavení a kalibrace</b><small>nula, strana, zvuk, prahy</small></span></button>
+</div>
+
+
+<div id="safeProbe" aria-hidden="true"></div>
+<div class="overlay" id="practice" hidden>
+  <div class="sheetBox" role="alertdialog" aria-labelledby="prT">
+    <h2 id="prT">Uložit měření?</h2>
+    <p class="small muted">Měření zatím nepatří žádnému pacientovi. Uložte ho do složky pacienta (stávajícího nebo nového), nebo ho zahoďte.</p>
+    <button class="btn primary" data-p="new">Uložit k pacientovi</button>
+    <button class="btn" data-p="drop">Zahodit</button>
+    <button class="btn" data-p="back" style="border:0;background:transparent">Zpět</button>
+  </div>
+</div>
+<div class="overlay" id="sheet" hidden>
+  <div class="sheetBox">
+    <div class="row" style="justify-content:space-between"><h2 id="sheetTitle">Pacient</h2><button class="iconbtn" id="sheetClose" aria-label="Zavřít"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <ul class="plist" id="sheetList"></ul>
+    <form id="pForm" class="card" style="gap:10px">
+      <h3>Nový pacient</h3>
+      <label class="field"><span class="label">Kód nebo iniciály</span><input id="pCode" required maxlength="40" placeholder="např. JN-2012" autocomplete="off"></label>
+      <div class="grid2">
+        <label class="field"><span class="label">Rok narození</span><input id="pYear" type="number" min="1920" max="2026" placeholder="2012"></label>
+        <label class="field"><span class="label">Pohlaví</span><select id="pSex"><option value="">–</option><option value="F">žena</option><option value="M">muž</option></select></label>
+      </div>
+      <label class="field"><span class="label">Diagnóza / poznámka</span><input id="pNote" maxlength="120" placeholder="např. IS, korzet od 3/2026"></label>
+      <button class="btn primary" type="submit" id="pSubmit">Přidat a vybrat</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const D = 180 / Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',').replace(/^-0,0$/, '0,0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const REG = { th: { name: 'Hrudní', short: 'Th', range: [0, .5] }, tl: { name: 'Thorakolumbální', short: 'Th‑L', range: [.5, .68] }, l: { name: 'Bederní', short: 'L', range: [.68, 1] } };
+const RK = ['th', 'tl', 'l'];
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/* ---------- data ---------- */
+const LS_KEY = 'skoliometr.v1';
+const DEF = { offset: 0, platformSign: isIOS ? -1 : 1, cameraRight: true, standBehind: true, scanDelay: 3, smooth: 'std', thrWarn: 5, thrRef: 7, sound: true, haptic: true, voice: true, voiceCmd: false, autoLock: false, stableMs: 1200, calibrated: false, calInfo: '' };
+let DB = { patients: [], exams: [], settings: {}, current: null };
+try { const s = JSON.parse(localStorage.getItem(LS_KEY)); if (s && s.patients) DB = s; } catch (e) {}
+DB.settings = Object.assign({}, DEF, DB.settings || {});
+const ST = DB.settings;
+if (!ST.offsets) ST.offsets = { flat: ST.offset || 0 };
+if (!ST.v2) { ST.autoLock = false; ST.v2 = true; } // v2: tap-to-record is the default workflow
+if (!ST.scanDelay && ST.scanDelay !== 0) ST.scanDelay = 3;
+if (!ST.cal) ST.cal = ST.calibrated ? { flat: ST.calInfo || 'kalibrováno' } : {};
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) { toast('Data se nepodařilo uložit, úložiště prohlížeče je nedostupné.'); } }
+const patient = id => DB.patients.find(p => p.id === id);
+const curPatient = () => patient(DB.current);
+
+/* ---------- feedback ---------- */
+let AC = null;
+function audio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function beep(f = 880, d = .08, v = .14, type = 'sine', delay = 0) {
+  if (!ST.sound) return; const ac = audio(); if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .03);
+}
+function chord() { beep(988, .16, .12); beep(1319, .22, .1, 'sine', .07); }
+function buzz(p) { if (ST.haptic && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+function sayDeg(v) {
+  const r = Math.round(Math.abs(v) * 2) / 2; const s = String(r).replace('.', ',');
+  const w = !Number.isInteger(r) ? 'stupně' : r === 1 ? 'stupeň' : (r >= 2 && r <= 4) ? 'stupně' : 'stupňů';
+  return `${s} ${w}`;
+}
+const sideWord = v => Math.abs(v) < .5 ? 'bez rotace' : v > 0 ? 'vpravo' : 'vlevo';
+function say(t) {
+  if (!ST.voice || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'cs-CZ'; u.rate = 1.05; const v = speechSynthesis.getVoices().find(v => /^cs/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
+}
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2800); }
+function cls(v) {
+  const a = Math.abs(v);
+  if (a >= ST.thrRef) return { k: 'bad', t: 'zvážit RTG' };
+  if (a >= ST.thrWarn) return { k: 'warn', t: 'sledovat' };
+  return { k: 'ok', t: 'v normě' };
+}
+function stats(arr) {
+  const n = arr.length; if (!n) return null;
+  const m = arr.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(arr.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : 0;
+  return { m, sd, n };
+}
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+/* ---------- sensors ---------- */
+// u = filtered "up" (reaction to gravity) in device axes: x right, y toward top edge (camera), z out of screen.
+const S = { pose: 'flat', u: [0, 0, 9.81], raw: [0, 0, 9.81], gyro: 0, has: false, sim: false, last: 0, prevAtr: 0 };
+const TAU = { fast: .07, std: .16, calm: .32 };
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  const now = performance.now(); const dt = S.last ? Math.min(.2, Math.max(.001, (now - S.last) / 1000)) : .016; S.last = now;
+  const s = ST.platformSign; S.raw = [a.x * s, a.y * s, a.z * s];
+  const tau = scan.running ? TAU.fast : TAU[ST.smooth] || TAU.std;
+  const k = 1 - Math.exp(-dt / tau);
+  for (let i = 0; i < 3; i++) S.u[i] += (S.raw[i] - S.u[i]) * k;
+  S.pose = classifyPose(S.u, S.pose);
+  const r = e.rotationRate;
+  if (r && (r.alpha != null || r.beta != null)) S.gyro = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
+  else { const at = rawAngle(); S.gyro = Math.abs(at - S.prevAtr) / dt; S.prevAtr = at; }
+  if (!S.has && !e.sim) { S.has = true; stopSim(); }
+  tick(now);
+}
+// Bunnell geometry: ball in a curved tube in the device y–z plane settles at atan2(gy, gz).
+// Using |z| makes the reading independent of the platform's sign convention.
+// Pose: lying flat on the back, or standing on a long edge (like the Bunnell instrument).
+// Each pose has its own zero, because buttons and case edges make the long edges asymmetric.
+// edgeA = up vector along +x (left edge down, phone held upright facing you), edgeB = right edge down.
+const POSES = { flat: 'na plocho', edgeA: 'na levé hraně', edgeB: 'na pravé hraně' };
+function classifyPose(u, last) {
+  const [x, , z] = u; const n = Math.hypot(...u) || 1, rz = Math.abs(z) / n, rx = Math.abs(x) / n;
+  const edge = x > 0 ? 'edgeA' : 'edgeB';
+  // strong hysteresis: a steep spine (lumbar part of a scan, up to ~70°) must not flip flat <-> edge
+  if (last === 'flat') return rx > .9 ? edge : rz > .3 ? 'flat' : null;
+  if (last) return rz > .9 ? 'flat' : (rx > .3 && edge === last) || rx > .6 ? edge : null;
+  if (rz > .6 && rz >= rx) return 'flat'; if (rx > .6) return edge; return null;
+}
+function poseOf(u = S.u) { return u === S.u ? S.pose : classifyPose(u, null); }
+// Tilt of the phone's long axis (device y) from horizontal. Using the full |x,z| plane makes it
+// independent of leaning the phone toward or away from the examiner, and of spine inclination.
+function rawAngle(u = S.u, pose = poseOf(u)) { const [x, y, z] = u; const e = Math.atan2(y, Math.hypot(x, z)) * D; return pose === 'flat' ? e * Math.sign(z || 1) : e; }
+function devAngle() { const p = poseOf() || 'flat'; return rawAngle(S.u, p) - (ST.offsets[p] || 0) - ((ST.grip || {})[p] || 0); }          // + = camera end higher
+// Device-y sign of the end on the viewer's right when the phone stands on an edge with the screen
+// facing the examiner (left edge down -> top end points left). Independent of the platform's sign convention.
+function rightEnd(pose = poseOf()) { return pose === 'edgeA' ? -1 : 1; }
+// Multiplier from device angle (+ = top/camera end higher) to patient side (+ = patient's right higher).
+// On an edge: the examiner's right is the patient's right when standing behind, the left when in front.
+// Lying flat: decided by where the camera end points (setting).
+function sideFactor(pose = poseOf()) {
+  if (pose === 'edgeA' || pose === 'edgeB') return rightEnd(pose) * (ST.standBehind ? 1 : -1);
+  return ST.cameraRight ? 1 : -1;
+}
+function atr() { return devAngle() * sideFactor(); } // + = right side higher (right hump)
+function spinePitch() { const [x, y, z] = S.u; const p = poseOf(); if (p === 'edgeA' || p === 'edgeB') return Math.atan2(z * Math.sign(x), Math.hypot(x, y)) * D; return Math.atan2(x * Math.sign(z || 1), Math.hypot(y, z)) * D; }
+function screenAngle() { const o = screen.orientation; return (o && typeof o.angle === 'number') ? o.angle : (typeof window.orientation === 'number' ? window.orientation : 0); }
+
+/* ---------- simulation (for preview without sensors) ---------- */
+const SIM = { timer: null, target: 6, cur: 6, lift: 0, t0: 0 };
+function startSim() {
+  if (SIM.timer) return; S.sim = true; $('#simBanner').hidden = false; $('#simCtl').hidden = false;
+  SIM.t0 = performance.now(); SIM.cur = SIM.target + (Math.random() - .5);
+  SIM.timer = setInterval(simStep, 16);
+}
+function stopSim() { if (!SIM.timer) return; clearInterval(SIM.timer); SIM.timer = null; S.sim = false; $('#simBanner').hidden = true; $('#simCtl').hidden = true; }
+function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) * .8; }
+function simStep() {
+  const now = performance.now(); let ang, pitch = 8, gyro = 1.2;
+  if (scan.running && scan.phase === 'rec') {
+    const tt = clamp((now - scan.t0) / 5200, 0, 1.2);
+    ang = 8.2 * Math.exp(-(((tt - .33) / .13) ** 2)) - 4.6 * Math.exp(-(((tt - .8) / .1) ** 2)) + gauss() * .25;
+    pitch = -38 + 95 * tt; gyro = 18;
+    if (tt >= 1.08) { ang = 50; gyro = 200; }
+  } else if (SIM.lift > now) { ang = 40 * Math.sin((SIM.lift - now) / 120); gyro = 140; pitch = 30; }
+  else { SIM.cur += (SIM.target - SIM.cur) * .05; ang = SIM.cur + gauss() * .18 + .15 * Math.sin(now / 900); pitch = 9 + Math.sin(now / 1500); }
+  const dev = ang * (ST.cameraRight ? 1 : -1) + (ST.offsets.flat || 0);
+  const g = 9.81, s = ST.platformSign, pr = pitch / D, ar = dev / D;
+  const z = g * Math.cos(pr) * Math.cos(ar), y = g * Math.cos(pr) * Math.sin(ar), x = g * Math.sin(pr);
+  onMotion({ sim: true, accelerationIncludingGravity: { x: x * s, y: y * s, z: z * s }, rotationRate: { alpha: gyro * .5, beta: gyro * .6, gamma: gyro * .3 } });
+}
+$('#simAtr').addEventListener('input', e => { SIM.target = +e.target.value; $('#simAtrVal').textContent = fmt(SIM.target) + '°'; });
+$('#simPlace').addEventListener('click', () => { SIM.lift = performance.now() + 450; SIM.cur = SIM.target + (Math.random() - .5) * 1.2; });
+
+/* ---------- measurement state ---------- */
+const M = { region: 'th', state: 'away', buf: [], stableStart: 0, lockVal: null, ticks: 0, exam: null, hist: [] };
+function newExam() { return { id: uid(), date: new Date().toISOString(), regions: { th: [], tl: [], l: [] }, scan: null, note: '', practice: !DB.current }; }
+M.exam = newExam();
+// unfinished exam survives closing the app (same day only)
+if (DB.draft && DB.draft.regions && new Date(DB.draft.date).toDateString() === new Date().toDateString()) M.exam = DB.draft;
+function onBack(a, p) { const [x, y, z] = S.u; const n = Math.hypot(x, y, z) || 1; return Math.abs(a) < 35 && Math.abs(p) < 65 && !!poseOf(); }
+
+function tick(now) {
+  const a = atr(), p = spinePitch();
+  if (scan.running) scanTick(now, a, p);
+  // values are taken only on the measuring screen with the phone sideways, never on the home or results screen
+  if (view !== 'measure' || !STU.on || STU.rot) { M.state = 'away'; M.stableStart = 0; return; }
+  M.buf.push({ t: now, a }); while (M.buf.length && now - M.buf[0].t > 3000) M.buf.shift();
+  const placed = onBack(a, p);
+  if (M.state === 'locked') {
+    if (!placed || Math.abs(a - M.lockVal) > 2.5 || S.gyro > 45) { M.state = 'away'; M.stableStart = 0; }
+    return;
+  }
+  if (!placed) { M.state = 'away'; M.stableStart = 0; return; }
+  // stability: recent 300 ms within ±0.35° and low angular velocity
+  const recent = M.buf.filter(s => now - s.t < 300).map(s => s.a);
+  const mn = Math.min(...recent), mx = Math.max(...recent);
+  const still = (mx - mn) < .7 && S.gyro < 6;
+  if (!still) { M.state = 'settling'; M.stableStart = 0; M.ticks = 0; return; }
+  if (!M.stableStart) { M.stableStart = now; M.ticks = 0; }
+  M.state = 'settling';
+  const prog = (now - M.stableStart) / ST.stableMs;
+  const q = Math.floor(prog * 4);
+  if (ST.autoLock && q > M.ticks && q < 4) { M.ticks = q; beep(520 + q * 110, .05, .07); }
+  if (ST.autoLock && prog >= 1) {
+    const vals = M.buf.filter(s => s.t >= M.stableStart).map(s => s.a);
+    record(vals.reduce((x, y) => x + y, 0) / vals.length);
+  }
+}
+function record(v) {
+  if (STU.upright && !scan.running) { toast('Otočte telefon na šířku a přiložte ho na záda.'); return; }
+  const r = M.region, arr = M.exam.regions[r];
+  if (arr.length >= 3) arr.shift();
+  arr.push(Math.round(v * 10) / 10); M.hist.push(r);
+  STU.left = true; STU.measured = true;
+  M.state = 'locked'; M.lockVal = v; M.stableStart = 0;
+  chord(); buzz([35, 50, 35]);
+  const st = stats(arr);
+  let msg = `${sayDeg(v)} ${sideWord(v)}`;
+  if (arr.length === 3) {
+    msg += `. Průměr ${sayDeg(st.m)} ${sideWord(st.m)}`;
+    // guided exam: move on to the next region that is not finished yet
+    const nx = RK.slice(RK.indexOf(r) + 1).concat(RK.slice(0, RK.indexOf(r))).find(k => M.exam.regions[k].length < 3);
+    if (nx) { setRegion(nx); msg += `. Dál ${REG[nx].name.toLowerCase()}`; }
+    else msg += '. Hotovo, otočte telefon pro výsledky';
+  }
+  say(msg);
+  saveDraft(); renderResults();
+}
+function lockNow() {
+  if (!STU.on || STU.rot) return;
+  const now = performance.now(); const vals = M.buf.filter(s => now - s.t < 500).map(s => s.a);
+  if (!vals.length) { toast('Žádná data ze senzoru.'); return; }
+  record(vals.reduce((x, y) => x + y, 0) / vals.length);
+}
+function undoLast() {
+  const r = M.hist.pop();
+  if (!r || !M.exam.regions[r].length) { toast('Není co vrátit.'); return; }
+  const v = M.exam.regions[r].pop(); setRegion(r); M.state = 'away';
+  beep(330, .12, .1); buzz(30); toast(`Smazáno ${fmt(Math.abs(v))}° (${REG[r].short})`);
+  saveDraft(); renderResults();
+}
+function clearRegion() { M.exam.regions[M.region] = []; M.hist = M.hist.filter(k => k !== M.region); M.state = 'away'; saveDraft(); renderResults(); renderRegs(); }
+function setRegion(r) { M.region = r; renderRegs(); }
+function hasData(ex) { return RK.some(k => ex.regions[k].length) || !!ex.scan; }
+// Autosave: as soon as the open exam has a value it lives in the selected patient's folder and is kept up to date.
+function saveDraft() {
+  const ex = M.exam, i = DB.exams.findIndex(e => e.id === ex.id);
+  if (!ex.patientId && !ex.practice && DB.current && hasData(ex)) ex.patientId = DB.current;
+  if (ex.patientId && hasData(ex)) { if (i < 0) { ex.date = new Date().toISOString(); DB.exams.push(ex); } else DB.exams[i] = ex; }
+  else if (i >= 0) DB.exams.splice(i, 1);
+  DB.draft = ex; save(); renderSaveState();
+}
+function renderSaveState() {
+  renderHeader();
+  const el = $('#saveState'); if (!el) return; const ex = M.exam, p = patient(ex.patientId);
+  el.className = 'sstate ' + (p ? 'ok' : 'warn'); el.textContent = !hasData(ex) ? 'Zatím nic změřeno' : p ? `✓ Uloženo ve složce ${p.code}` : ex.practice ? 'Zatím neuloženo, pacienta vyberete při ukončení' : 'Vyberte pacienta, vyšetření se uloží samo';
+}
+function sideShort(v) { return Math.abs(v) < .5 ? '' : v > 0 ? 'P' : 'L'; }
+// studio region chips: Th ●●○
+function renderRegs() {
+  $('#sRegs').innerHTML = RK.map(k => { const n = M.exam.regions[k].length; return `<button class="reg${k === M.region ? ' cur' : ''}${n >= 3 ? ' done' : ''}" data-r="${k}" aria-pressed="${k === M.region}">${REG[k].short}<span class="d">${[0, 1, 2].map(i => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span></button>`; }).join('');
+  $('#mReg').textContent = REG[M.region].name.toLowerCase();
+}
+$('#sRegs').addEventListener('click', e => { const b = e.target.closest('.reg'); if (b) { setRegion(b.dataset.r); beep(700, .04, .05); } });
+const renderSummary = () => renderResults(), renderTrials = () => renderRegs();
+// portrait result card
+const LIM = 15;
+// region result cards (home card and exam detail share them); trial chips are deletable only on the open exam
+function regionCards(ex, prev, editable) {
+  const pos = v => 50 + clamp(v, -LIM, LIM) / LIM * 50;
+  const w = ST.thrWarn / LIM * 50, r = ST.thrRef / LIM * 50;
+  const zones = `linear-gradient(90deg,var(--bad-bg) 0 ${50 - r}%,var(--warn-bg) ${50 - r}% ${50 - w}%,var(--ok-bg) ${50 - w}% ${50 + w}%,var(--warn-bg) ${50 + w}% ${50 + r}%,var(--bad-bg) ${50 + r}% 100%)`;
+  return RK.map(k => {
+    const arr = ex.regions[k], st = stats(arr), c = st ? cls(st.m) : null;
+    const ps = prev && prev.id !== ex.id ? stats(prev.regions[k]) : null;
+    const head = st ? `<span class="val">${fmt(Math.abs(st.m))}°</span><span class="sd">${sideShort(st.m)}</span>` : `<span class="none">nezměřeno</span>`;
+    const bar = `<div class="rbar"><div class="z" style="background:${zones}"></div><i class="c"></i>${arr.map(v => `<i class="t" style="left:${pos(v)}%"></i>`).join('')}${st ? `<i class="m ${c.k}" style="left:${pos(st.m)}%"></i>` : ''}</div><div class="rscale"><span>L ${LIM}°</span><span>0</span><span>${LIM}° P</span></div>`;
+    let meta = arr.map((v, i) => editable ? `<button class="tchip" data-r="${k}" data-i="${i}" aria-label="Smazat přiložení ${i + 1}">${fmt(Math.abs(v))}° ${sideShort(v)}</button>` : `<span class="tchip" style="cursor:default">${fmt(Math.abs(v))}° ${sideShort(v)}</span>`).join('');
+    if (st && st.n > 1) meta += `<span class="delta">± ${fmt(st.sd)}°</span>`;
+    if (st) meta += `<span class="pill ${c.k}"><span class="dot"></span>${c.t}</span>`;
+    if (st && ps) { const d = st.m - ps.m; meta += `<span class="delta${Math.abs(d) >= 3 ? ' sig' : ''}">${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}° od ${new Date(prev.date).toLocaleDateString('cs-CZ')}</span>`; }
+    return `<div class="rr ${c ? c.k : ''}"><div class="top"><div class="nm"><b>${REG[k].name}</b><code>${REG[k].short}</code></div>${head}</div>${bar}<div class="rmeta">${meta}</div></div>`;
+  }).join('');
+}
+// the saved exam just before this one, for the same patient
+function prevExam(ex, pid = ex.patientId || DB.current) { if (!pid) return null; return DB.exams.filter(e => e.patientId === pid && e.id !== ex.id && e.date < ex.date).sort((a, b) => b.date.localeCompare(a.date))[0] || null; }
+// home: patient, the open exam (if any) in short, and the two main choices
+function renderResults() {
+  renderHeader();
+  const ex = M.exam, has = hasData(ex), p = patient(ex.patientId);
+  $('#examDate').textContent = new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' });
+  $('#curCard').innerHTML = has ? `<div class="cur"><span class="lbl">${ex.practice ? 'MĚŘENÍ BEZ PACIENTA' : 'ROZPRACOVANÉ VYŠETŘENÍ'}</span><span class="who">${p ? esc(p.code) : ex.practice ? 'Bez pacienta' : 'Bez pacienta'} · ${new Date(ex.date).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}</span><div class="exv">${RK.some(k => ex.regions[k].length) ? rvChips(ex) : ''}${ex.scan ? scanChips(ex.scan) : ''}</div><span class="st ${p ? 'ok' : 'warn'}">${p ? `✓ Uloženo ve složce ${esc(p.code)}` : ex.practice ? 'Zatím neuloženo. Při ukončení ho uložíte k pacientovi, nebo zahodíte.' : 'Vyberte pacienta, vyšetření se uloží samo'}</span><div class="bt"><button id="cDetail">Výsledky</button><button class="go2" id="cMeasure">Měřit dál</button></div></div>` : '';
+  
+  $('#mPat').textContent = curPatient() ? curPatient().code : 'Bez pacienta';
+  renderRegs();
+  if (view === 'exam' && EXV.ex && EXV.ex.id === M.exam.id) renderExam();
+}
+$('#curCard').addEventListener('click', e => {
+  if (e.target.closest('#cDetail')) openExam(M.exam);
+  else if (e.target.closest('#cMeasure')) goStudio();
+});
+function goStudio() { STU.force = true; STU.hold = false; STU.left = false; }
+let pendingMeasure = false;
+// New measurement: the open exam is already saved, so it simply ends; without a patient, pick one first.
+$('#tNew').addEventListener('click', () => {
+  if (hasData(M.exam) && !M.exam.patientId) { askPractice(() => { $('#tNew').click(); }); return; }
+  // straight to measuring; the patient is chosen when the measurement is saved
+  if (hasData(M.exam)) startNewExam();
+  DB.current = null; M.exam.patientId = null; M.exam.practice = true; save(); renderResults();
+  goStudio();
+});
+$('#tPatient').addEventListener('click', () => { pendingMeasure = true; openSheet('new'); setTimeout(() => $('#pCode').focus(), 50); });
+$('#tFolders').addEventListener('click', () => show('patients'));
+$('#tGuide').addEventListener('click', () => show('guide'));
+$('#gSettings').addEventListener('click', () => show('settings'));
+$('#exRegions').addEventListener('click', e => {
+  const b = e.target.closest('button.tchip'); if (!b || !EXV.ex || EXV.ex.id !== M.exam.id) return;
+  if (!b.classList.contains('arm')) { $$('.tchip.arm').forEach(x => x.classList.remove('arm')); b.classList.add('arm'); b.textContent = 'Smazat?'; setTimeout(() => { if (b.isConnected && b.classList.contains('arm')) renderExam(); }, 3000); return; }
+  const k = b.dataset.r, i = +b.dataset.i; M.exam.regions[k].splice(i, 1); const hi = M.hist.lastIndexOf(k); if (hi >= 0) M.hist.splice(hi, 1);
+  saveDraft(); renderResults(); renderExam(); toast('Přiložení smazáno.');
+});
+$('#exNoteIn').addEventListener('input', e => { M.exam.note = e.target.value; saveDraft(); });
+$('#exFinish').addEventListener('click', finishExam);
+let pendingSave = false;
+// Ending an exam: it is already saved, so just open the patient's folder and start a fresh one.
+function finishExam() {
+  if (!hasData(M.exam)) { toast('Zatím nic změřeno.'); return; }
+  if (!M.exam.patientId) { askPractice(() => { show('measure'); toast('Měření zahozeno.'); }); return; }
+  saveDraft(); const ex = M.exam, pid = ex.patientId;
+  const parts = RK.map(k => { const st = stats(ex.regions[k]); return st ? `${REG[k].name} ${sayDeg(st.m)} ${sideWord(st.m)}` : null; }).filter(Boolean);
+  say('Vyšetření ukončeno. ' + parts.join('. '));
+  toast(`Vyšetření je ve složce ${patient(pid).code}.`);
+  startNewExam(); show('measure'); openFolder(pid, ex.id);
+}
+// practice measurement (no patient): never saved on its own; at the end discard it, or keep it as a new patient
+let pendingAdopt = false, practiceThen = null;
+function askPractice(then) { practiceThen = then; $('#practice').hidden = false; }
+$('#practice').addEventListener('click', e => {
+  const a = e.target.closest('[data-p]'); if (!a && e.target.id !== 'practice') return; $('#practice').hidden = true;
+  const k = a ? a.dataset.p : 'back';
+  if (k === 'drop') { startNewExam(); const t = practiceThen; practiceThen = null; if (t) t(); }
+  else if (k === 'new') { pendingAdopt = true; openSheet('adopt'); }
+});
+function startNewExam() { M.exam = newExam(); M.hist = []; DB.draft = null; save(); setRegion('th'); renderResults(); }
+function examLine(ex) {
+  const prev = prevExam(ex);
+  const parts = RK.map(k => { const st = stats(ex.regions[k]); return st ? `${REG[k].short} ${fmt(Math.abs(st.m))}° ${sideShort(st.m) || '0'}${st.n > 1 ? ` (±${fmt(st.sd)}, n=${st.n})` : ''}` : null; }).filter(Boolean);
+  let t = `ATR (skoliometr, Adams) ${new Date(ex.date).toLocaleDateString('cs-CZ')}: ${parts.join(', ') || 'neměřeno'}`;
+  if (prev) { const d = RK.map(k => { const a = stats(ex.regions[k]), b = stats(prev.regions[k]); return a && b ? `${REG[k].short} ${a.m - b.m >= 0 ? '+' : '−'}${fmt(Math.abs(a.m - b.m))}°` : null; }).filter(Boolean); if (d.length) t += `; změna od ${new Date(prev.date).toLocaleDateString('cs-CZ')}: ${d.join(', ')}`; }
+  if (ex.scan) t += `; sken: ${scanSummaryText(ex.scan)}`;
+  if (ex.note) t += `; ${ex.note}`;
+  return t + '.';
+}
+
+/* ---------- canvas helper ---------- */
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); return { ctx, w: r.width, h: r.height };
+}
+
+/* ---------- spine scan ---------- */
+const scan = { running: false, phase: '', t0: 0, data: [], result: null, offT: 0, sonic: null, lastBeepT: 0 };
+function sonicStart() {
+  const ac = audio(); if (!ac || !ST.sound) return null;
+  const o = ac.createOscillator(), g = ac.createGain(); const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  o.type = 'sine'; o.frequency.value = 240; g.gain.value = 0;
+  if (p) o.connect(g).connect(p).connect(ac.destination); else o.connect(g).connect(ac.destination);
+  o.start(); g.gain.linearRampToValueAtTime(.09, ac.currentTime + .15);
+  return { o, g, p };
+}
+function sonicSet(a) {
+  const s = scan.sonic; if (!s) return; const ac = AC; const A = Math.min(30, Math.abs(a));
+  s.o.frequency.setTargetAtTime(240 + A * 30, ac.currentTime, .04);
+  s.o.type = A >= ST.thrRef ? 'triangle' : 'sine';
+  if (s.p) s.p.pan.setTargetAtTime(clamp(a / 8, -1, 1), ac.currentTime, .05);
+}
+function sonicStop() { const s = scan.sonic; if (!s) return; try { s.g.gain.setTargetAtTime(0, AC.currentTime, .05); s.o.stop(AC.currentTime + .3); } catch (e) {} scan.sonic = null; }
+// Start like a camera: the SKEN button, optionally with a self-timer so the phone can be settled on C7 first.
+function scanBegin() {
+  if (scan.running) return;
+  audio(); scan.running = true; scan.data = []; scan.lastSec = 0;
+  const d = +ST.scanDelay || 0;
+  if (d > 0) { scan.phase = 'count'; scan.countEnd = performance.now() + d * 1000; }
+  else startRec();
+}
+function scanCancel() { scan.running = false; scan.phase = ''; toast('Sken zrušen.'); }
+// during the countdown a tap anywhere starts right away
+document.addEventListener('pointerdown', e => { if (scan.running && scan.phase === 'count' && !e.target.closest('#sShutter,#sMenu,.menu')) { e.preventDefault(); startRec(); } }, true);
+function startRec() {
+  beep(1046, .15); buzz(60);
+  scan.phase = 'rec'; scan.t0 = performance.now(); scan.offT = 0; scan.sonic = sonicStart();
+}
+function scanTick(now, a, p) {
+  if (scan.phase === 'count') {
+    const left = Math.ceil((scan.countEnd - now) / 1000);
+    if (left !== scan.lastSec) { scan.lastSec = left; if (left > 0) { beep(660, .07, .1); buzz(25); } }
+    if (now >= scan.countEnd) startRec();
+    return;
+  }
+  if (scan.phase !== 'rec') return;
+  const t = (now - scan.t0) / 1000;
+  const placed = Math.abs(a) < 35 && Math.abs(p) < 80 && S.gyro < 160;
+  if (!placed && t > 1.2) { if (!scan.offT) scan.offT = now; if (now - scan.offT > 180) { finishScan(true); return; } }
+  else scan.offT = 0;
+  if (placed) scan.data.push({ t, a, p });
+  sonicSet(a);
+  if (t > 25) finishScan(false);
+}
+function finishScan(auto) {
+  if (!scan.running) return;
+  clearInterval(scan.countIv); sonicStop(); scan.running = false; scan.phase = '';
+  let d = scan.data; if (d.length) { const T = d[d.length - 1].t; d = d.filter(s => s.t > .15 && s.t < T - (auto ? .35 : .05)); }
+  if (d.length < 30) { toast('Sken byl příliš krátký. Posouvejte telefon plynule 4–6 sekund.'); return; }
+  STU.left = true; STU.measured = true;
+  scan.result = analyzeScan(d); chord(); buzz([40, 60, 40]);
+  const r = scan.result; const best = RK.map(k => r.peaks[k]).filter(Boolean).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0];
+  M.exam.scan = compactScan(r); saveDraft(); renderResults();
+  say(`Sken hotov. ${r.double ? 'Dvojitý oblouk. ' : ''}${best ? `Maximum ${REG[best.k].name.toLowerCase()} ${sayDeg(best.v)} ${sideWord(best.v)}` : ''}`);
+  renderScan();
+}
+function compactScan(r) { return { peaks: r.peaks, double: r.double, maxR: r.maxR, maxL: r.maxL, source: r.source, pts: r.pts.filter((_, i) => i % 3 === 0).map(s => [Math.round(s.x * 1000) / 1000, Math.round(s.a * 10) / 10]) }; }
+function expandScan(s) { return Object.assign({}, s, { pts: s.pts.map(p => ({ x: p[0], a: p[1] })) }); }
+function analyzeScan(d) {
+  // smooth pitch, check if the back's sagittal inclination is monotonic (convex arch in forward bend)
+  const n = d.length; const ps = d.map((s, i) => { let a = 0, c = 0; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) { a += d[j].p; c++; } return a / c; });
+  const p0 = ps[0], p1 = ps[n - 1]; const dir = Math.sign(p1 - p0) || 1; let agree = 0;
+  for (let i = 5; i < n; i += 5) if (Math.sign(ps[i] - ps[i - 5]) === dir) agree++;
+  const frac = agree / Math.max(1, Math.floor((n - 5) / 5));
+  const useP = Math.abs(p1 - p0) > 25 && frac > .8;
+  const T0 = d[0].t, T1 = d[n - 1].t; let run = -Infinity;
+  const pts = d.map((s, i) => { let x; if (useP) { run = Math.max(run, (ps[i] - p0) * dir); x = run / Math.abs(p1 - p0); } else x = (s.t - T0) / (T1 - T0); return { x: clamp(x, 0, 1), a: s.a }; });
+  // light smoothing of ATR
+  const sm = pts.map((s, i) => { let a = 0, c = 0; for (let j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++) { a += pts[j].a; c++; } return { x: s.x, a: a / c }; });
+  const peaks = {};
+  RK.forEach(k => { const [f, t] = REG[k].range; let best = null; sm.forEach(s => { if (s.x >= f && s.x <= t && (!best || Math.abs(s.a) > Math.abs(best.v))) best = { k, v: s.a, x: s.x }; }); if (best) peaks[k] = best; });
+  const maxR = Math.max(...sm.map(s => s.a)), maxL = Math.min(...sm.map(s => s.a));
+  const double = maxR >= 3 && maxL <= -3;
+  return { pts: sm, peaks, source: useP ? 'sklonu zad' : 'času', double, maxR, maxL, date: new Date().toISOString() };
+}
+function scanSummaryText(r) {
+  const parts = RK.map(k => r.peaks[k] ? `${REG[k].short} ${fmt(Math.abs(r.peaks[k].v))}° ${Math.abs(r.peaks[k].v) < .5 ? '' : r.peaks[k].v > 0 ? 'P' : 'L'} (${Math.round(r.peaks[k].x * 100)} %)` : null).filter(Boolean);
+  return `max ${parts.join(', ')}${r.double ? ', dvojitý oblouk' : ''}`;
+}
+function renderScan() { if (view === 'exam' && EXV.ex && EXV.ex.id === M.exam.id) renderExam(); }
+function renderScanDetail(r) {
+  drawScan(r);
+  if (!r) return;
+  $('#scanSource').textContent = 'poloha odhadnuta ze ' + r.source;
+  let h = '';
+  const ex = EXV.ex;
+  RK.forEach(k => { const pk = r.peaks[k]; if (!pk) return; const c = cls(pk.v); const st = ex ? stats(ex.regions[k]) : null;
+    const cmp = st ? `<span class="muted small">bodově ${fmt(Math.abs(st.m))}° ${sideShort(st.m)} · rozdíl ${fmt(Math.abs(Math.abs(pk.v) - Math.abs(st.m)))}°${Math.sign(pk.v) !== Math.sign(st.m) && Math.abs(st.m) >= 1 && Math.abs(pk.v) >= 1 ? ', jiná strana' : ''}</span>` : '';
+    h += `<div class="peak"><span>${REG[k].name} <span class="muted small">· ${Math.round(pk.x * 100)} % délky</span>${cmp ? '<br>' + cmp : ''}</span><span><b class="num">${fmt(Math.abs(pk.v))}°</b> ${sideWord(pk.v)} <span class="pill ${c.k}"><span class="dot"></span>${c.t}</span></span></div>`; });
+  if (r.double) h += `<p class="small"><b>Dvojitý oblouk:</b> rotace vpravo ${fmt(r.maxR)}° a vlevo ${fmt(Math.abs(r.maxL))}°.</p>`;
+  h += `<p class="small muted">Sken slouží k nalezení vrcholu. Rozhodující hodnotu změřte v místě vrcholu třemi přiloženími na šířku.</p>`;
+  $('#peaks').innerHTML = h;
+}
+function drawScan(r = EXV.scan) {
+  const c = $('#scanChart'); if (!c || !c.offsetParent) return; const { ctx, w, h } = fitCanvas(c); ctx.clearRect(0, 0, w, h);
+  const col = { ink: css('--ink'), muted: css('--muted'), line: css('--line'), s2: css('--surface2'), accent: css('--accent'), warn: css('--warn'), bad: css('--bad'), ok: css('--ok') };
+  const pts = r ? r.pts : null;
+  const lim = Math.max(10, Math.ceil((pts ? Math.max(...pts.map(s => Math.abs(s.a))) : 0) / 5) * 5 + 2);
+  const L = 34, R = 10, Tp = 22, B = 26; const W = w - L - R, H = h - Tp - B;
+  const X = x => L + x * W, Y = a => Tp + H / 2 - a / lim * H / 2;
+  ctx.font = `600 10px ${css('--f-ui')}`; ctx.textBaseline = 'middle';
+  RK.forEach((k, i) => { const [f, t] = REG[k].range; ctx.fillStyle = i % 2 ? col.s2 : 'transparent'; ctx.fillRect(X(f), Tp, X(t) - X(f), H); ctx.fillStyle = col.muted; ctx.textAlign = 'center'; ctx.fillText(REG[k].short, (X(f) + X(t)) / 2, Tp - 10); });
+  ctx.strokeStyle = col.line; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.font = `500 10px ${css('--f-num')}`;
+  for (let a = -lim + (lim % 5); a <= lim; a += 5) { ctx.beginPath(); ctx.moveTo(L, Y(a)); ctx.lineTo(w - R, Y(a)); ctx.stroke(); ctx.fillStyle = col.muted; ctx.fillText(a === 0 ? '0' : (a > 0 ? 'P' : 'L') + Math.abs(a), L - 5, Y(a)); }
+  ctx.setLineDash([5, 4]);
+  [[ST.thrWarn, col.warn], [ST.thrRef, col.bad]].forEach(([v, c]) => { ctx.strokeStyle = c; [v, -v].forEach(a => { ctx.beginPath(); ctx.moveTo(L, Y(a)); ctx.lineTo(w - R, Y(a)); ctx.stroke(); }); });
+  ctx.setLineDash([]);
+  ctx.fillStyle = col.muted; ctx.textAlign = 'left'; ctx.font = `600 10px ${css('--f-ui')}`; ctx.fillText('C7', L, h - 10); ctx.textAlign = 'right'; ctx.fillText('S1', w - R, h - 10);
+  if (!pts) { ctx.textAlign = 'center'; ctx.fillStyle = col.muted; ctx.font = `500 13px ${css('--f-ui')}`; ctx.fillText('Profil se zobrazí po skenu', L + W / 2, Tp + H / 2 - 14); return; }
+  ctx.beginPath(); pts.forEach((s, i) => { const x = X(s.x), y = Y(s.a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = col.accent; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.lineTo(X(pts[pts.length - 1].x), Y(0)); ctx.lineTo(X(pts[0].x), Y(0)); ctx.closePath(); ctx.globalAlpha = .12; ctx.fillStyle = col.accent; ctx.fill(); ctx.globalAlpha = 1;
+  RK.forEach(k => { const pk = r.peaks[k]; if (!pk || Math.abs(pk.v) < 1.5) return; const x = X(pk.x), y = Y(pk.v); ctx.fillStyle = col[cls(pk.v).k]; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = col.ink; ctx.font = `700 11px ${css('--f-num')}`; ctx.textAlign = 'center'; ctx.fillText(fmt(Math.abs(pk.v)) + '°', clamp(x, L + 18, w - R - 18), y + (pk.v > 0 ? -12 : 13)); });
+}
+
+/* ---------- patients ---------- */
+function renderHeader() { const p = curPatient(); $('#mPat').textContent = p ? p.code : 'Bez pacienta'; }
+function lastExam(pid) { return DB.exams.filter(e => e.patientId === pid).sort((a, b) => b.date.localeCompare(a.date))[0]; }
+function examMax(ex) { let best = null; RK.forEach(k => { const st = stats(ex.regions[k]); if (st && (!best || Math.abs(st.m) > Math.abs(best))) best = st.m; }); return best; }
+function patientRow(p) {
+  const le = lastExam(p.id); const mx = le ? examMax(le) : null; const c = mx != null ? cls(mx) : null;
+  return `<li><button data-id="${p.id}"><span style="flex:1;min-width:0"><span class="code">${esc(p.code)}</span> <span class="small muted">${p.year || ''} ${p.note ? '· ' + esc(p.note) : ''}</span><br><span class="small muted">${le ? 'naposledy ' + new Date(le.date).toLocaleDateString('cs-CZ') : 'bez vyšetření'}</span></span>${c ? `<span class="pill ${c.k}"><span class="dot"></span>${fmt(Math.abs(mx))}°</span>` : ''}</button></li>`;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let detailId = null;
+function examsOf(pid) { return DB.exams.filter(e => e.patientId === pid).sort((a, b) => a.date.localeCompare(b.date)); }
+const dShort = d => new Date(d).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: '2-digit' }).replace(/\s/g, '');
+function scanChips(sc) {
+  const pk = RK.map(k => sc.peaks && sc.peaks[k]).filter(x => x && Math.abs(x.v) >= 1);
+  return `<span class="brk"></span>${SCAN_TAG}` + (pk.length ? pk.map(x => `<span class="rv ${cls(x.v).k}"><i>${REG[x.k].short}</i>${fmt(Math.abs(x.v))}°${sideShort(x.v)}</span>`).join('') : '<span class="small muted">bez výrazné rotace</span>') + (sc.double ? '<span class="small muted">dvojitý oblouk</span>' : '');
+}
+function rvChips(ex) { return RK.map(k => { const st = stats(ex.regions[k]); if (!st) return `<span class="rv"><i>${REG[k].short}</i>–</span>`; return `<span class="rv ${cls(st.m).k}"><i>${REG[k].short}</i>${fmt(Math.abs(st.m))}°${sideShort(st.m)}</span>`; }).join(''); }
+const SCAN_TAG = `<span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20"/><path d="M8 5c3 1 5 3 4 7s-3 6 0 9"/></svg>sken</span>`;
+const CHEV = `<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
+const FOLDI = `<svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
+// patient list = folders
+function renderPatients() {
+  const q = ($('#pSearch').value || '').trim().toLowerCase();
+  const ps = DB.patients.filter(p => !q || (p.code + ' ' + (p.note || '') + ' ' + (p.year || '')).toLowerCase().includes(q))
+    .map(p => ({ p, le: lastExam(p.id), n: DB.exams.filter(e => e.patientId === p.id).length }))
+    .sort((a, b) => (b.le ? b.le.date : b.p.created || '').localeCompare(a.le ? a.le.date : a.p.created || ''));
+  $('#plist').innerHTML = ps.length ? ps.map(({ p, le, n }) => {
+    const mx = le ? examMax(le) : null, c = mx != null ? cls(mx) : null;
+    return `<button class="fold" data-id="${p.id}"><div class="fic">${FOLDI}</div><div class="ft"><b>${esc(p.code)}</b><span>${[p.year ? 'nar. ' + p.year : '', p.note ? esc(p.note) : ''].filter(Boolean).join(' · ') || '&nbsp;'}</span><span>${n ? `${n} vyšetření · naposledy ${new Date(le.date).toLocaleDateString('cs-CZ')}` : 'zatím bez vyšetření'}</span></div>${c ? `<span class="pill ${c.k}">${fmt(Math.abs(mx))}°</span>` : ''}${CHEV}</button>`;
+  }).join('') : `<p class="small muted" style="padding:8px 2px">${q ? 'Nic nenalezeno.' : 'Zatím žádní pacienti. Přidejte prvního tlačítkem Nový.'}</p>`;
+}
+$('#pSearch').addEventListener('input', renderPatients);
+$('#plist').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openFolder(b.dataset.id); });
+// one patient's folder: trend + every exam (point measurements and scan together)
+let folderHi = null;
+function openFolder(pid, hiId) { if (!patient(pid)) { show('patients'); return; } detailId = pid; folderHi = hiId || null; show('folder'); }
+function renderDetail() {
+  const p = patient(detailId); if (!p) return;
+  $('#pageTitle').textContent = 'Složka pacienta';
+  $('#pdTitle').textContent = p.code; $('#pdMeta').textContent = [p.year ? 'nar. ' + p.year : '', p.sex === 'F' ? 'žena' : p.sex === 'M' ? 'muž' : '', p.note].filter(Boolean).join(' · ') || 'bez dalších údajů';
+  const ex = examsOf(p.id);
+  $('#exCount').textContent = ex.length ? `(${ex.length})` : '';
+  $('#trendCard').hidden = ex.length < 1;
+  $('#exList').innerHTML = ex.length ? ex.slice().reverse().map(e => {
+    const d = new Date(e.date);
+    return `<button class="exrow" data-ex="${e.id}"${e.id === folderHi ? ' style="border-color:var(--gold);box-shadow:0 0 0 2px var(--pt)"' : ''}><div class="exd"><b>${d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }).replace(/\s/g, '')}</b><span>${d.getFullYear()} ${d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}</span></div><div class="exv">${RK.some(k => e.regions[k].length) ? rvChips(e) : ''}${e.scan ? scanChips(e.scan) : ''}${e.note ? `<span class="small muted" style="width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.note)}</span>` : ''}</div>${CHEV}</button>`;
+  }).join('') : '<p class="small muted" style="padding:4px 2px">Zatím žádné vyšetření. Klepněte na Měřit tohoto pacienta.</p>';
+  if (ex.length) requestAnimationFrame(() => drawTrend(ex));
+}
+$('#exList').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; const ex = DB.exams.find(x => x.id === b.dataset.ex); if (ex) openExam(ex); });
+$('#measurePatient').addEventListener('click', () => {
+  DB.current = detailId; save(); renderHeader();
+  show('measure'); goStudio();
+});
+// exam detail (saved exam, or the open one when ex === M.exam)
+const EXV = { ex: null, scan: null };
+function openExam(ex) { EXV.ex = ex.id === M.exam.id ? M.exam : ex; show('exam'); }
+function renderExam() {
+  const ex = EXV.ex; if (!ex) return; const open = ex.id === M.exam.id, p = patient(ex.patientId || (open && !ex.practice ? DB.current : null));
+  $('#pageTitle').textContent = p ? p.code : 'Vyšetření';
+  $('#exTitle').textContent = new Date(ex.date).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('#exMeta').textContent = 'ATR, Adamsův předklon' + (p ? ` · ${p.code}` : ex.practice ? ' · bez pacienta' : '');
+  $('#exBadge').innerHTML = open ? '<span class="badge">probíhá</span>' : '';
+  $('#exRegions').innerHTML = regionCards(ex, ex.practice ? null : prevExam(ex, ex.patientId || DB.current), open);
+  EXV.scan = ex.scan ? expandScan(ex.scan) : (open && scan.result ? scan.result : null);
+  $('#exScan').hidden = !EXV.scan; if (EXV.scan) requestAnimationFrame(() => renderScanDetail(EXV.scan));
+  $('#exNoteCard').hidden = open || !ex.note; $('#exNote').textContent = ex.note || '';
+  $('#exNoteEdit').hidden = !open; if (open && document.activeElement !== $('#exNoteIn')) $('#exNoteIn').value = ex.note || '';
+  $('#saveState').hidden = !open; $('#exFinish').hidden = !open; if (open) renderSaveState();
+  $('#exDelete').hidden = open;
+}
+$('#exCopy').addEventListener('click', () => EXV.ex && copyText(examLine(EXV.ex)));
+$('#exShare').addEventListener('click', async () => { const t = reportText(EXV.ex.patientId, EXV.ex); try { if (navigator.share) { await navigator.share({ title: 'Skoliometr', text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; } copyText(t); });
+let exDelArm = 0;
+$('#exDelete').addEventListener('click', e => {
+  const ex = EXV.ex; if (!ex || ex === M.exam) return;
+  if (Date.now() - exDelArm > 4000) { exDelArm = Date.now(); e.target.textContent = 'Opravdu smazat? Klepněte znovu'; setTimeout(() => e.target.textContent = 'Smazat vyšetření', 4000); return; }
+  DB.exams = DB.exams.filter(x => x.id !== ex.id); if (M.exam.id === ex.id) startNewExam(); save(); e.target.textContent = 'Smazat vyšetření'; toast('Vyšetření smazáno.'); back();
+});
+function drawTrend(ex) {
+  const c = $('#trend'); if (!c.offsetParent) return; const { ctx, w, h } = fitCanvas(c); ctx.clearRect(0, 0, w, h);
+  const col = { ink: css('--ink'), muted: css('--muted'), line: css('--line'), warn: css('--warn'), bad: css('--bad'), th: css('--s-th'), tl: css('--s-tl'), l: css('--s-l') };
+  const L = 36, R = 12, Tp = 12, B = 24, W = w - L - R, H = h - Tp - B;
+  const vals = ex.flatMap(e => RK.map(k => stats(e.regions[k])).filter(Boolean).map(s => Math.abs(s.m)));
+  const lim = Math.max(10, Math.ceil(Math.max(0, ...vals) / 5) * 5 + 2);
+  const t0 = ex.length ? new Date(ex[0].date).getTime() : 0, t1 = ex.length ? new Date(ex[ex.length - 1].date).getTime() : 1;
+  const X = t => ex.length < 2 ? L + W / 2 : L + (t - t0) / ((t1 - t0) || 1) * W, Y = a => Tp + H / 2 - a / lim * H / 2;
+  ctx.font = `500 10px ${css('--f-num')}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let a = -lim + (lim % 5); a <= lim; a += 5) { ctx.strokeStyle = col.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, Y(a)); ctx.lineTo(w - R, Y(a)); ctx.stroke(); ctx.fillStyle = col.muted; ctx.fillText(a === 0 ? '0' : (a > 0 ? 'P' : 'L') + Math.abs(a), L - 5, Y(a)); }
+  ctx.setLineDash([5, 4]); [[ST.thrWarn, col.warn], [ST.thrRef, col.bad]].forEach(([v, cc]) => { ctx.strokeStyle = cc; [v, -v].forEach(a => { ctx.beginPath(); ctx.moveTo(L, Y(a)); ctx.lineTo(w - R, Y(a)); ctx.stroke(); }); }); ctx.setLineDash([]);
+  if (!ex.length) { ctx.fillStyle = col.muted; ctx.textAlign = 'center'; ctx.font = `500 13px ${css('--f-ui')}`; ctx.fillText('Vývoj se zobrazí po prvním uloženém vyšetření', L + W / 2, Tp + H / 2 - 16); return; }
+  RK.forEach(k => {
+    const pts = ex.map(e => { const st = stats(e.regions[k]); return st ? [X(new Date(e.date).getTime()), Y(st.m)] : null; }).filter(Boolean);
+    if (!pts.length) return; ctx.strokeStyle = col[k]; ctx.fillStyle = col[k]; ctx.lineWidth = 2.2;
+    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    pts.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, i === pts.length - 1 ? 4.5 : 3, 0, Math.PI * 2); ctx.fill(); });
+  });
+  ctx.fillStyle = col.muted; ctx.font = `500 10px ${css('--f-ui')}`; ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left'; ctx.fillText(new Date(ex[0].date).toLocaleDateString('cs-CZ'), L, h - 6);
+  if (ex.length > 1) { ctx.textAlign = 'right'; ctx.fillText(new Date(ex[ex.length - 1].date).toLocaleDateString('cs-CZ'), w - R, h - 6); }
+}
+function reportText(pid, one) {
+  const p = patient(pid); const ex = examsOf(pid); if (!p || !ex.length) return null; const e = one || ex[ex.length - 1], prev = prevExam(e, pid);
+  const L = [];
+  L.push('Skoliometrické vyšetření – úhel rotace trupu (ATR), Adamsův předklon');
+  L.push(`Pacient: ${p.code}${p.year ? ', nar. ' + p.year : ''}${p.note ? ' (' + p.note + ')' : ''}`);
+  L.push(`Datum: ${new Date(e.date).toLocaleString('cs-CZ')}`);
+  L.push('');
+  RK.forEach(k => { const st = stats(e.regions[k]); if (!st) return; const c = cls(st.m); let line = `${REG[k].name}: ${fmt(Math.abs(st.m))}° ${sideWord(st.m)} (n=${st.n}${st.n > 1 ? ', SD ' + fmt(st.sd) + '°' : ''}) – ${c.t}`; const ps = prev ? stats(prev.regions[k]) : null; if (ps) { const dd = st.m - ps.m; line += `; změna proti ${new Date(prev.date).toLocaleDateString('cs-CZ')}: ${dd >= 0 ? '+' : '−'}${fmt(Math.abs(dd))}°${Math.abs(dd) >= 3 ? ' (významná)' : ''}`; } L.push(line); });
+  if (e.scan) L.push(`Sken páteře: ${scanSummaryText(e.scan)}`);
+  if (e.note) L.push(`Poznámka: ${e.note}`);
+  L.push('');
+  L.push(`Metoda: digitální skoliometr (gravitační senzor telefonu, kalibrace obrácením), průměr z opakovaných přiložení. Prahy: ${fmt(ST.thrWarn)}° klinické vyšetření, ${fmt(ST.thrRef)}° indikace RTG. Kladná změna = posun doprava.`);
+  return L.join('\n');
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Zpráva zkopírována.'); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Zpráva zkopírována.'); } catch (e2) { toast('Kopírování se nezdařilo.'); } ta.remove(); } }
+async function shareFile(name, text, type) {
+  try { const f = new File([text], name, { type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Soubor ' + name + ' připraven ke stažení.'); } catch (e) { copyText(text); }
+}
+$('#copyReport').addEventListener('click', () => { const t = reportText(detailId); t ? copyText(t) : toast('Pacient zatím nemá žádné vyšetření.'); });
+$('#shareReport').addEventListener('click', async () => { const t = reportText(detailId); if (!t) { toast('Pacient zatím nemá žádné vyšetření.'); return; } try { if (navigator.share) { await navigator.share({ title: 'Skoliometr', text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; } copyText(t); });
+$('#exportCsv').addEventListener('click', () => {
+  const p = patient(detailId); if (!p) return; const rows = [['pacient', 'datum', 'oblast', 'prumer_atr', 'strana', 'sd', 'n', 'mereni', 'poznamka']];
+  examsOf(p.id).forEach(e => RK.forEach(k => { const st = stats(e.regions[k]); if (!st) return; rows.push([p.code, e.date, REG[k].short, st.m.toFixed(1), st.m > 0 ? 'P' : 'L', st.sd.toFixed(1), st.n, e.regions[k].join(' '), e.note || '']); }));
+  shareFile(`skoliometr-${p.code}.csv`, '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n'), 'text/csv');
+});
+let delArm = 0;
+$('#delPatient').addEventListener('click', async e => {
+  const p = patient(detailId); if (!p) return;
+  if (Date.now() - delArm > 4000) { delArm = Date.now(); e.target.textContent = 'Opravdu smazat? Klepněte znovu'; setTimeout(() => e.target.textContent = 'Smazat pacienta', 4000); return; }
+  DB.patients = DB.patients.filter(x => x.id !== p.id); DB.exams = DB.exams.filter(x => x.patientId !== p.id); if (DB.current === p.id) DB.current = null; if (M.exam.patientId === p.id) startNewExam(); detailId = null; save();
+  e.target.textContent = 'Smazat pacienta'; renderHeader(); renderResults(); toast('Pacient smazán.'); back();
+});
+
+/* sheet */
+// mode: 'pick' = jen seznam, 'new' = jen formulář, jinak obojí
+function openSheet(mode) {
+  const ps = [...DB.patients].sort((a, b) => (b.id === DB.current) - (a.id === DB.current) || a.code.localeCompare(b.code, 'cs'));
+  $('#sheetTitle').textContent = mode === 'pick' ? 'Koho budeme měřit?' : mode === 'new' ? 'Nový pacient' : mode === 'adopt' ? 'Komu měření uložit?' : 'Pacient';
+  $('#sheetList').hidden = mode === 'new'; $('#pForm').hidden = mode === 'pick';
+  $('#pForm h3').hidden = mode === 'new'; $('#pSubmit').textContent = pendingAdopt ? 'Přidat a uložit' : pendingMeasure ? 'Přidat a měřit' : 'Přidat a vybrat';
+  $('#sheetList').innerHTML = ps.map(patientRow).join('') + (mode === 'adopt' ? '' : `<li><button data-id=""><span style="flex:1"><b>Bez pacienta</b><br><span class="small muted">měření se uloží až na konci k vybranému pacientovi</span></span></button></li>`);
+  $('#sheet').hidden = false;
+}
+function closeSheet() { $('#sheet').hidden = true; pendingSave = false; pendingMeasure = false; pendingAdopt = false; }
+$('#newPatient2').addEventListener('click', () => { openSheet(); setTimeout(() => $('#pCode').focus(), 50); });
+$('#sheetClose').addEventListener('click', closeSheet);
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+function selectPatient(id) {
+  DB.current = id || null; save(); renderHeader(); renderResults(); if (view === 'patients') renderPatients();
+  const ps = pendingSave; $('#sheet').hidden = true; pendingSave = false;
+  // practice measurement kept as a new patient: move it into the new folder and finish
+  if (pendingAdopt) { pendingAdopt = false; if (DB.current && hasData(M.exam)) { M.exam.practice = false; M.exam.patientId = DB.current; saveDraft(); finishExam(); } return; }
+  // practice data never goes into someone's folder
+  if (M.exam.practice && hasData(M.exam) && DB.current) { startNewExam(); toast('Neuložené měření zahozeno.'); }
+  // a fresh exam belongs to the chosen patient, or is a practice one without a patient
+  if (!hasData(M.exam)) { M.exam.patientId = DB.current; M.exam.practice = !DB.current; }
+  // another patient while an exam of someone else is open: that one stays in its folder, start a new one
+  if (M.exam.patientId && M.exam.patientId !== DB.current && hasData(M.exam)) { startNewExam(); toast(`Nové vyšetření: ${curPatient() ? curPatient().code : 'bez pacienta'}.`); }
+  else if (DB.current) saveDraft();
+  renderHeader(); renderResults();
+  if (ps && DB.current) finishExam();
+  else if (pendingMeasure && !ps) { pendingMeasure = false; goStudio(); }
+}
+$('#sheetList').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) selectPatient(b.dataset.id); });
+$('#pForm').addEventListener('submit', e => {
+  e.preventDefault(); const code = $('#pCode').value.trim(); if (!code) return;
+  const p = { id: uid(), code, year: $('#pYear').value || '', sex: $('#pSex').value, note: $('#pNote').value.trim(), created: new Date().toISOString() };
+  DB.patients.push(p); save(); e.target.reset(); selectPatient(p.id);
+});
+
+/* ---------- settings ---------- */
+function bindSettings() {
+  $('#camSide').value = ST.cameraRight ? 'right' : 'left'; $('#standSide').value = ST.standBehind ? 'behind' : 'front'; $('#scanDelay').value = String(ST.scanDelay);
+  ['thrWarn', 'thrRef'].forEach(k => $('#' + k).value = ST[k]);
+  $('#smooth').value = ST.smooth; $('#stableMs').value = String(ST.stableMs);
+  ['autoLock', 'sound', 'haptic', 'voice', 'voiceCmd'].forEach(k => $('#' + k).checked = !!ST[k]);
+  renderCal(); renderGrip(); updateDiagram();
+}
+function updateDiagram() { $('#dgCam').setAttribute('cx', ST.cameraRight ? 248 : 112); }
+$('#camSide').addEventListener('change', e => { ST.cameraRight = e.target.value === 'right'; save(); updateDiagram(); });
+$('#standSide').addEventListener('change', e => { ST.standBehind = e.target.value === 'behind'; save(); });
+$('#scanDelay').addEventListener('change', e => { ST.scanDelay = +e.target.value; save(); });
+['thrWarn', 'thrRef'].forEach(k => $('#' + k).addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v > 0) { ST[k] = v; if (ST.thrRef < ST.thrWarn) ST.thrRef = ST.thrWarn; save(); bindSettings(); renderSummary(); } }));
+$('#smooth').addEventListener('change', e => { ST.smooth = e.target.value; save(); });
+$('#stableMs').addEventListener('change', e => { ST.stableMs = +e.target.value; save(); });
+['autoLock', 'sound', 'haptic', 'voice'].forEach(k => $('#' + k).addEventListener('change', e => { ST[k] = e.target.checked; save(); }));
+$('#voiceCmd').addEventListener('change', e => { ST.voiceCmd = e.target.checked; save(); ST.voiceCmd ? startVoiceCmd() : stopVoiceCmd(); });
+
+// Reversal calibration, hands-free: capture when still, wait for the 180° turn, capture again.
+const CAL = { step: 0, a1: 0, pose: null, buf: [], iv: null, moved: false };
+const PH = (front, on) => `<svg viewBox="0 0 150 86" width="150" height="86" aria-hidden="true">
+  <rect x="5" y="72" width="140" height="6" rx="2" fill="var(--line)"/>
+  <rect x="17" y="18" width="116" height="54" rx="9" fill="${front ? 'var(--ink)' : 'var(--surface2)'}" stroke="var(--ink)" stroke-width="2.5"/>
+  ${front ? '<rect x="25" y="25" width="100" height="40" rx="4" fill="var(--accent)" opacity=".85"/><text x="75" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent-ink)" font-family="Archivo,sans-serif">DISPLEJ</text>'
+          : '<circle cx="114" cy="31" r="6" fill="var(--ink)"/><circle cx="114" cy="47" r="6" fill="var(--ink)"/><text x="62" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)" font-family="Archivo,sans-serif">ZÁDA</text>'}
+  ${on ? '' : ''}</svg>`;
+function renderCal() {
+  const t = $('#calText'), b = $('#calBtn'), st = $('#calSteps');
+  if (CAL.step === 0) {
+    st.innerHTML = '';
+    t.innerHTML = Object.keys(POSES).map(k => `<div class="peak"><span>${POSES[k][0].toUpperCase() + POSES[k].slice(1)}</span>${ST.cal[k] ? `<span class="small"><span class="pill ok"><span class="dot"></span>kalibrováno</span> ${esc(ST.cal[k])}</span>` : '<span class="pill warn"><span class="dot"></span>nekalibrováno</span>'}</div>`).join('');
+    b.textContent = 'Začít kalibraci'; b.hidden = false; return;
+  }
+  b.textContent = 'Zrušit'; 
+  const s1 = CAL.step === 1, s2 = CAL.step >= 2;
+  st.innerHTML = `<div class="row" style="gap:16px;align-items:flex-start">
+    <div style="display:grid;gap:4px;opacity:${s1 ? 1 : .45}">${PH(true)}<span class="small"><b>1.</b> Postavte telefon na stůl na hranu, displejem k sobě${s2 ? ' ✓' : ''}</span></div>
+    <div style="display:grid;gap:4px;opacity:${s2 ? 1 : .45}">${PH(false)}<span class="small"><b>2.</b> Otočte ho dokola, displejem od sebe. Dole stejná hrana.</span></div></div>`;
+  const msg = { 1: 'Pusťte telefon, měřím sám, až bude v klidu…', 2: 'Hotovo. Teď telefon otočte dokola na stejném místě a pusťte ho.', 3: 'Pusťte telefon, měřím…' }[CAL.step];
+  t.innerHTML = `<span class="pill"><span class="dot"></span>${msg}</span>`;
+}
+function calStop() { clearInterval(CAL.iv); CAL.iv = null; CAL.step = 0; CAL.buf = []; renderCal(); }
+function calLoop() {
+  const now = performance.now(), pose = poseOf();
+  if (CAL.step === 2) { if (S.gyro > 25 || (pose && pose !== CAL.pose)) CAL.moved = true; if (CAL.moved && pose === CAL.pose && S.gyro < 3) { CAL.step = 3; CAL.buf = []; renderCal(); } return; }
+  if (!pose || S.gyro > 3) { CAL.buf = []; return; }
+  if (CAL.step === 3 && pose !== CAL.pose) { CAL.buf = []; return; }
+  CAL.buf.push({ t: now, a: rawAngle(S.u, pose), z: S.u[2] }); while (now - CAL.buf[0].t > 1500) CAL.buf.shift();
+  if (now - CAL.buf[0].t < 1400) return;
+  const s = stats(CAL.buf.map(v => v.a)); if (s.sd > .12) return;
+  if (CAL.step === 1) {
+    let a = s.m;
+    if (pose === 'flat' && CAL.buf[0].z < 0) {
+      // platform reports gravity with the opposite sign: fix it, and the edge zeros flip with it
+      ST.platformSign *= -1; for (let i = 0; i < 3; i++) S.u[i] *= -1;
+      ['edgeA', 'edgeB'].forEach(k => { if (ST.offsets[k]) ST.offsets[k] *= -1; if (ST.grip && ST.grip[k]) ST.grip[k] *= -1; }); a = -a;
+    }
+    CAL.a1 = a; CAL.pose = pose; CAL.step = 2; CAL.moved = false; CAL.buf = []; beep(880, .1); buzz(50); say('Otočte telefon.'); renderCal(); return;
+  }
+  const off = (CAL.a1 + s.m) / 2, tilt = (CAL.a1 - s.m) / 2;
+  ST.offsets[CAL.pose] = off;
+  ST.cal[CAL.pose] = `nula ${fmt(off)}°, stůl ${fmt(Math.abs(tilt))}° (${new Date().toLocaleDateString('cs-CZ')})`;
+  save(); chord(); buzz([40, 60, 40]); say(`Kalibrace ${POSES[CAL.pose]} hotová.`); toast(`Kalibrace ${POSES[CAL.pose]} uložena.`); calStop();
+}
+$('#calBtn').addEventListener('click', () => {
+  if (CAL.step) { calStop(); return; }
+  if (!S.has && !S.sim) { toast('Senzory nejsou spuštěné.'); return; }
+  CAL.step = 1; CAL.buf = []; renderCal(); CAL.iv = setInterval(calLoop, 30);
+});
+$('#calReset').addEventListener('click', () => { ST.offsets = { flat: 0, edgeA: 0, edgeB: 0 }; ST.cal = {}; CAL.step = 0; save(); renderCal(); });
+// Grip calibration: difference between the phone standing on the table by itself and the same spot resting on the thumbs.
+// Table tilt and the phone's own zero cancel in the difference; three rounds give the grip's offset and its consistency.
+const GRIP = { step: '', pose: null, bare: 0, diffs: [], buf: [], iv: null, moved: false };
+const GRIP_MSG = { bare: 'Postavte telefon na hranu na stůl a pusťte ho…', toGrip: 'Teď ho na stejném místě podložte palci jako při měření a držte v klidu…', grip: 'Držte v klidu…', toBare: 'Dobře. Pusťte telefon a postavte ho znovu na stůl bez prstů…' };
+function renderGrip() {
+  const t = $('#gripText'), b = $('#gripBtn'); if (!ST.grip) ST.grip = {};
+  if (!GRIP.step) {
+    const done = ['edgeA', 'edgeB'].filter(k => ST.gripInfo && ST.gripInfo[k]);
+    t.innerHTML = done.length ? done.map(k => `<div class="peak"><span>${POSES[k][0].toUpperCase() + POSES[k].slice(1)}</span><span class="small">${esc(ST.gripInfo[k])}</span></div>`).join('') : '<span class="pill warn"><span class="dot"></span>úchop nekalibrován</span>';
+    b.textContent = 'Začít kalibraci úchopu'; return;
+  }
+  b.textContent = 'Zrušit';
+  t.innerHTML = `<span class="pill"><span class="dot"></span>${GRIP.diffs.length + 1}. ze 3: ${GRIP_MSG[GRIP.step]}</span>` + (GRIP.diffs.length ? `<p class="small muted" style="margin-top:6px">Zatím: ${GRIP.diffs.map(d => fmt(d, 2) + '°').join(', ')}</p>` : '');
+}
+function gripStop() { clearInterval(GRIP.iv); GRIP.iv = null; GRIP.step = ''; GRIP.buf = []; renderGrip(); }
+function gripLoop() {
+  const now = performance.now(), pose = poseOf();
+  if (GRIP.step === 'toGrip' || GRIP.step === 'toBare') {
+    if (S.gyro > 15) GRIP.moved = true;
+    if (GRIP.moved && pose === GRIP.pose && S.gyro < 6) { GRIP.step = GRIP.step === 'toGrip' ? 'grip' : 'bare'; GRIP.buf = []; renderGrip(); }
+    return;
+  }
+  const edge = pose === 'edgeA' || pose === 'edgeB';
+  if (!edge || (GRIP.pose && pose !== GRIP.pose) || S.gyro > 6) { GRIP.buf = []; return; }
+  GRIP.buf.push({ t: now, a: rawAngle(S.u, pose) }); while (now - GRIP.buf[0].t > 1300) GRIP.buf.shift();
+  if (now - GRIP.buf[0].t < 1200) return;
+  const st = stats(GRIP.buf.map(v => v.a)); if (st.sd > (GRIP.step === 'grip' ? .25 : .12)) return;
+  if (GRIP.step === 'bare') { GRIP.pose = pose; GRIP.bare = st.m; GRIP.step = 'toGrip'; GRIP.moved = false; beep(880, .1); buzz(50); say('Podložte palci.'); renderGrip(); return; }
+  GRIP.diffs.push(st.m - GRIP.bare); beep(988, .1); buzz(50);
+  if (GRIP.diffs.length < 3) { GRIP.step = 'toBare'; GRIP.moved = false; say('Znovu bez prstů.'); renderGrip(); return; }
+  const r = stats(GRIP.diffs); ST.grip[GRIP.pose] = r.m; if (!ST.gripInfo) ST.gripInfo = {};
+  const steady = r.sd <= .5;
+  ST.gripInfo[GRIP.pose] = `úchop ${fmt(Math.abs(r.m), 1)}°, rozptyl ±${fmt(r.sd, 1)}° ${steady ? '(stálý)' : '(nestálý)'} (${new Date().toLocaleDateString('cs-CZ')})`;
+  save(); chord(); buzz([40, 60, 40]);
+  say(`Úchop posouvá měření o ${sayDeg(r.m)}. ${steady ? 'Úchop je stálý.' : 'Úchop je nestálý, zkuste držet palce pokaždé stejně.'}`);
+  toast(steady ? `Úchop ${fmt(Math.abs(r.m))}° uložen, je stálý.` : `Úchop uložen, ale pokusy se liší o ±${fmt(r.sd)}°. Držte palce pokaždé stejně.`);
+  gripStop();
+}
+$('#gripBtn').addEventListener('click', () => {
+  if (GRIP.step) { gripStop(); return; }
+  if (CAL.step) calStop();
+  if (!S.has && !S.sim) { toast('Senzory nejsou spuštěné.'); return; }
+  Object.assign(GRIP, { step: 'bare', pose: null, diffs: [], buf: [], moved: false }); renderGrip(); GRIP.iv = setInterval(gripLoop, 30);
+});
+$('#gripReset').addEventListener('click', () => { ST.grip = {}; ST.gripInfo = {}; gripStop(); save(); toast('Kalibrace úchopu zrušena.'); });
+$('#exportAll').addEventListener('click', () => shareFile(`skoliometr-zaloha-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(DB), 'application/json'));
+$('#importAll').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = async () => { try { const d = JSON.parse(rd.result); if (!d.patients) throw 0; delete d.photos; DB = d; DB.settings = Object.assign({}, DEF, d.settings || {}); Object.assign(ST, DB.settings); DB.settings = ST; save(); bindSettings(); renderHeader(); renderPatients(); renderResults(); toast('Záloha obnovena.'); } catch (err) { toast('Soubor není záloha Skoliometru.'); } };
+  rd.readAsText(f); e.target.value = '';
+});
+let wipeArm = 0;
+$('#wipeAll').addEventListener('click', async e => {
+  if (Date.now() - wipeArm > 4000) { wipeArm = Date.now(); e.target.textContent = 'Opravdu vše smazat? Klepněte znovu'; setTimeout(() => e.target.textContent = 'Smazat všechna data', 4000); return; }
+  const keep = { ...ST }; DB = { patients: [], exams: [], settings: keep, current: null }; save();
+  e.target.textContent = 'Smazat všechna data'; startNewExam(); renderHeader(); renderPatients(); toast('Všechna data smazána.');
+});
+
+/* ---------- voice commands ---------- */
+let REC = null;
+function startVoiceCmd() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Hlasové povely tento prohlížeč nepodporuje.'); ST.voiceCmd = false; $('#voiceCmd').checked = false; save(); return; }
+  try {
+    REC = new SR(); REC.lang = 'cs-CZ'; REC.continuous = true; REC.interimResults = false;
+    REC.onresult = e => handleCmd(e.results[e.results.length - 1][0].transcript.toLowerCase());
+    REC.onend = () => { if (ST.voiceCmd && REC) setTimeout(() => { try { REC.start(); } catch (err) {} }, 300); };
+    REC.onerror = e => { if (e.error === 'not-allowed') { ST.voiceCmd = false; $('#voiceCmd').checked = false; save(); toast('Mikrofon není povolen.'); } };
+    REC.start(); toast('Poslouchám povely.');
+  } catch (e) { toast('Hlasové povely se nepodařilo spustit.'); }
+}
+function stopVoiceCmd() { if (REC) { const r = REC; REC = null; try { r.stop(); } catch (e) {} } }
+function handleCmd(t) {
+  if (/hrud/.test(t)) { setRegion('th'); say('Hrudní'); }
+  else if (/bedr/.test(t)) { setRegion('l'); say('Bederní'); }
+  else if (/přechod|torako|thora/.test(t)) { setRegion('tl'); say('Přechod'); }
+  else if (/měř|zazname|teď/.test(t)) lockNow();
+  else if (/smaz|znovu/.test(t)) { clearRegion(); say('Smazáno'); }
+  else if (/ulož|ukonči/.test(t)) finishExam();
+  else if (/výsled|shrn|průměr/.test(t)) { const parts = RK.map(k => { const st = stats(M.exam.regions[k]); return st ? `${REG[k].name} ${sayDeg(st.m)} ${sideWord(st.m)}` : null; }).filter(Boolean); say(parts.length ? parts.join('. ') : 'Zatím nic změřeno.'); }
+}
+
+/* ---------- navigation ---------- */
+// 'measure' = home: studio (landscape) or the result card (portrait). Other views open as a full-screen page.
+let view = 'measure', STACK = [];
+const TITLES = { patients: 'Složky pacientů', folder: 'Složka pacienta', exam: 'Vyšetření', settings: 'Nastavení a kalibrace', guide: 'Návod a klinický postup' };
+const VIEWS = ['patients', 'folder', 'exam', 'settings', 'guide'];
+function show(v, isBack) {
+  closeMenu();
+  if (!isBack) { if (v === 'measure') STACK = []; else if (view !== 'measure' && view !== v) STACK.push(view); }
+  view = v;
+  VIEWS.forEach(k => $('#v-' + k).hidden = k !== v);
+  $('#page').hidden = v === 'measure'; $('#pageTitle').textContent = TITLES[v] || '';
+  if (v === 'patients') renderPatients();
+  if (v === 'folder') renderDetail();
+  if (v === 'exam') renderExam();
+  if (v === 'settings') bindSettings();
+  if (v === 'measure') { renderHeader(); renderResults(); }
+  $('#main').scrollTop = 0;
+}
+function back() { if (CAL.step) calStop(); if (GRIP.step) gripStop(); show(STACK.pop() || 'measure', true); }
+$('#pageBack').addEventListener('click', back);
+
+/* ---------- menu ---------- */
+function openMenu() {
+  const m = $('#menu'); (STU.on ? $('#stage') : document.body).appendChild(m);
+  m.querySelector('[data-a="measure"]').hidden = STU.on; m.querySelector('[data-a="results"]').hidden = !STU.on;
+  m.querySelector('[data-a="auto"]').setAttribute('aria-checked', !!ST.autoLock);
+  m.hidden = false;
+}
+function closeMenu() { $('#menu').hidden = true; }
+$('#menuBtn').addEventListener('click', e => { e.stopPropagation(); $('#menu').hidden ? openMenu() : closeMenu(); });
+$('#sMenu').addEventListener('click', e => { e.stopPropagation(); $('#menu').hidden ? openMenu() : closeMenu(); });
+// a tap outside the open menu only closes it (it must not record a value)
+document.addEventListener('click', e => { if (!$('#menu').hidden && !e.target.closest('#menu,#menuBtn,#sMenu')) { closeMenu(); e.stopPropagation(); e.preventDefault(); } }, true);
+$('#menu').addEventListener('click', e => {
+  const b = e.target.closest('.topt'); if (!b) return; const a = b.dataset.a;
+  if (a === 'auto') { ST.autoLock = !ST.autoLock; save(); b.setAttribute('aria-checked', ST.autoLock); toast(ST.autoLock ? 'Automatický zápis zapnut.' : 'Zápis klepnutím na displej.'); return; }
+  closeMenu();
+  if (a === 'measure') goStudio();
+  else if (a === 'results') { STU.hold = true; STU.force = false; }
+  else if (a === 'patient') openSheet();
+  else if (a === 'clear') { clearRegion(); toast(`Oblast ${REG[M.region].name.toLowerCase()} smazána.`); }
+  else show(a);
+});
+
+
+/* ---------- studio: landscape measuring screen ---------- */
+// Shown when the screen is landscape or the phone stands on its edge; turning the phone upright (portrait) shows results.
+// The stage follows gravity in 90° steps, so it also works with the screen orientation locked.
+const STU = { on: false, force: false, hold: false, trig: false, upT: 0, th: null, key: '' };
+function studioUpdate() {
+  const now = performance.now(), p = poseOf(), land = innerWidth > innerHeight;
+  const [x, y, z] = S.u, n = Math.hypot(x, y, z) || 1, ax = Math.abs(x), ay = Math.abs(y);
+  // Gravity shows which side of the phone is up only when it is not lying flat; hysteresis keeps ~45° from flickering.
+  const flat = Math.abs(z) / n > .7;
+  if (!flat) { if (ay > ax * 1.3) STU.gUp = true; else if (ax > ay * 1.3) STU.gUp = false; }
+  if (STU.gUp === undefined) STU.gUp = !land;
+  // The screen turned by itself, so rotation lock is off: from then on turning is left to iOS.
+  // Remembered between launches; corrected when the screen did not turn after all.
+  if (STU.osRot === undefined) { try { STU.osRot = localStorage.getItem('skoliometr.osRot') === '1'; } catch (e) { STU.osRot = false; } }
+  const setOsRot = v => { if (STU.osRot !== v) { STU.osRot = v; try { localStorage.setItem('skoliometr.osRot', v ? '1' : '0'); } catch (e) {} } };
+  if (STU.lastLand !== undefined && land !== STU.lastLand) setOsRot(true); STU.lastLand = land;
+  // Measuring pose = phone on its long side. While the screen is still portrait, iOS may be about to turn it with its
+  // own animation; drawing the dial rotated before that would turn it twice. So wait, and rotate it ourselves only
+  // when the screen does not turn (rotation lock on).
+  const side = land || (!flat && !STU.gUp);
+  if (side && !land) { if (!STU.sideT) STU.sideT = now; } else STU.sideT = 0;
+  STU.sideOk = land || (STU.sideT > 0 && now - STU.sideT > (STU.osRot ? 2500 : 600));
+  if (STU.osRot && STU.sideT && now - STU.sideT > 2500) setOsRot(false);
+  const upright = !land && !flat && STU.gUp;
+  STU.upT = upright ? (STU.upT || now) : 0; STU.upright = upright;
+  const trig = land || p === 'edgeA' || p === 'edgeB';
+  // opened by a button, the studio stays until something has been measured (then upright = results) or the back arrow
+  if (STU.left && STU.upT && now - STU.upT > 800 && !scan.running) STU.force = false;
+  // turning the phone sideways on the results of the open exam goes back to measuring it
+  if (trig && !STU.trig && view === 'exam' && EXV.ex && EXV.ex.id === M.exam.id) show('measure');
+  if (trig && !STU.trig) STU.hold = false; STU.trig = trig;
+  const want = view === 'measure' && $('#sheet').hidden && !STU.hold && (trig || STU.force || scan.running);
+  // until the dial can be shown the right way round, the studio only asks to turn the phone
+  const rot = want && !scan.running && !STU.sideOk;
+  if (rot !== STU.rot) { STU.rot = rot; $('#studio').classList.toggle('rot', rot); }
+  if (want !== STU.on) {
+    STU.on = want; $('#studio').hidden = !want; closeMenu();
+    if (want) { M.state = 'away'; renderRegs(); STU.measured = false; }
+    else {
+      renderResults();
+      // finished measuring (phone turned upright): go straight to the results; the back arrow leaves to the home screen
+      if (STU.measured && !STU.toHome && hasData(M.exam)) openExam(M.exam);
+      STU.toHome = false; STU.measured = false;
+    }
+  }
+  return want;
+}
+$('#studio').addEventListener('click', e => {
+  if (e.target.closest('button,.menu')) return;
+  if (scan.running || STU.rot) return;
+  lockNow();
+});
+$('#sUndo').addEventListener('click', undoLast);
+$('#sBack').addEventListener('click', () => {
+  if (scan.running) { if (scan.phase === 'count') scanCancel(); else finishScan(false); }
+  STU.hold = true; STU.force = false; STU.toHome = true; studioUpdate();
+});
+$('#sShutter').addEventListener('click', () => {
+  if (!scan.running) scanBegin();
+  else if (scan.phase === 'count') scanCancel();
+  else finishScan(false);
+});
+$('#sTimer').addEventListener('click', () => {
+  const opts = [0, 2, 3, 5]; ST.scanDelay = opts[(opts.indexOf(+ST.scanDelay) + 1) % opts.length]; save();
+  beep(800, .04, .05); toast(ST.scanDelay ? `Samospoušť ${ST.scanDelay} s` : 'Samospoušť vypnuta, sken začne hned');
+});
+function layoutStage() {
+  const a = screenAngle() / D, [ux, uy, uz] = S.u, n = Math.hypot(ux, uy, uz) || 1;
+  const sx = ux * Math.cos(a) - uy * Math.sin(a), sy = ux * Math.sin(a) + uy * Math.cos(a);
+  // screen already landscape, or the turn prompt: no rotation of our own; otherwise follow gravity in 90° steps
+  if (innerWidth > innerHeight || STU.rot) STU.th = 0;
+  else if (Math.hypot(sx, sy) / n > .72) { const raw = Math.atan2(sx, sy), q = Math.PI / 2, cand = Math.round(raw / q) * q; if (STU.th == null || Math.abs(raw - cand) < 35 / D) STU.th = cand; }
+  if (STU.th == null) STU.th = 0;
+  const th = STU.th, swap = Math.abs(Math.sin(th)) > .5, W = swap ? innerHeight : innerWidth, H = swap ? innerWidth : innerHeight;
+  const key = `${W}x${H}r${th.toFixed(2)}`;
+  if (key !== STU.key) {
+    STU.key = key; const s = $('#stage').style; s.width = W + 'px'; s.height = H + 'px'; s.transform = `translate(-50%,-50%) rotate(${th}rad)`;
+    // notch and home indicator: map the screen's safe-area insets onto the rotated stage's edges
+    const cs = getComputedStyle($('#safeProbe')), ins = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+    const edge = (nx, ny) => { const ex = Math.round(nx * Math.cos(th) - ny * Math.sin(th)), ey = Math.round(nx * Math.sin(th) + ny * Math.cos(th)); return ex > 0 ? ins.r : ex < 0 ? ins.l : ey > 0 ? ins.b : ins.t; };
+    STU.ins = { t: edge(0, -1), r: edge(1, 0), b: edge(0, 1), l: edge(-1, 0) };
+    $('#stage').classList.toggle('narrow', W - STU.ins.l - STU.ins.r < 600);
+    s.setProperty('--st', edge(0, -1) + 'px'); s.setProperty('--sr', edge(1, 0) + 'px'); s.setProperty('--sb', edge(0, 1) + 'px'); s.setProperty('--sl', edge(-1, 0) + 'px');
+  }
+  return { th, W, H, a };
+}
+function drawStudio() {
+  const { th, W: w, H: h, a } = layoutStage();
+  const c = $('#sCanvas'), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const col = { bg: '#0d1017', ink: '#ffffff', muted: 'rgba(255,255,255,.62)', faint: 'rgba(255,255,255,.14)', ok: '#3dff6e', warn: '#ffd23d', bad: '#ff5a4e', gold: '#f5c95c' };
+  ctx.fillStyle = col.bg; ctx.fillRect(0, 0, w, h);
+  const si = STU.ins || { t: 0, r: 0, b: 0, l: 0 };
+  ctx.save(); ctx.translate(w / 2 + (si.l - si.r) / 2, h / 2);
+  // which device end lies at the dial's +X: compare with device +y in screen coords
+  const dyC = [-Math.sin(a), -Math.cos(a)], bx = [Math.cos(th), Math.sin(th)];
+  const pz = poseOf(); const sgn = (pz === 'edgeA' || pz === 'edgeB') ? rightEnd(pz) : ((dyC[0] * bx[0] + dyC[1] * bx[1]) >= 0 ? 1 : -1);
+  // dial: shallow arc, concave up, like the Bunnell scoliometer face
+  const W = w - si.l - si.r, H = h - 150; const cyOff = -10;
+  const chord = W * .84, span = Math.min(22 / D, 2 * Math.atan(2 * H * .2 / chord)), K = span / (32 / D), Rt = chord / 2 / Math.sin(span);
+  const tubeW = clamp(H * .085, 16, 32), y0 = cyOff - H * .02, cy = y0 - Rt;
+  const P = (phi, r = Rt) => [r * Math.sin(phi * K), cy + r * Math.cos(phi * K)];
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = tubeW + 3; ctx.beginPath(); ctx.arc(0, cy, Rt, Math.PI / 2 + span * 1.04, Math.PI / 2 - span * 1.04, true); ctx.stroke();
+  ctx.strokeStyle = '#1a2030'; ctx.lineWidth = tubeW; ctx.beginPath(); ctx.arc(0, cy, Rt, Math.PI / 2 + span * 1.04, Math.PI / 2 - span * 1.04, true); ctx.stroke();
+  const r0 = Rt - tubeW / 2 - 4; ctx.lineCap = 'butt';
+  const zone = (f, t, cc) => [1, -1].forEach(sg => { ctx.strokeStyle = cc; ctx.lineWidth = 4; ctx.beginPath(); const A = Math.PI / 2 - sg * f / D * K, B = Math.PI / 2 - sg * t / D * K; ctx.arc(0, cy, r0, Math.min(A, B), Math.max(A, B)); ctx.stroke(); });
+  zone(0, ST.thrWarn, col.ok); zone(ST.thrWarn, ST.thrRef, col.warn); zone(ST.thrRef, 31, col.bad);
+  for (let d = -30; d <= 30; d++) {
+    const major = d % 5 === 0, [x1, y1] = P(d / D, r0 - 4), [x2, y2] = P(d / D, r0 - (major ? 16 : 9));
+    ctx.strokeStyle = major ? col.ink : col.muted; ctx.lineWidth = major ? 2 : 1; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    if (major) { const [lx, ly] = P(d / D, r0 - 30); ctx.fillStyle = d === 0 ? col.gold : col.ink; ctx.font = `600 ${Math.min(clamp(H * .06, 12, 20), chord / 30)}px ${css('--f-num')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (chord > 420 || d % 10 === 0) ctx.fillText(String(Math.abs(d)), lx, ly); }
+  }
+  const plusLbl = sgn * sideFactor(pz) > 0 ? 'P' : 'L', minusLbl = plusLbl === 'P' ? 'L' : 'P';
+  ctx.fillStyle = col.gold; ctx.font = `700 ${clamp(H * .09, 18, 30)}px ${css('--f-ui')}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const [ex, ey] = P(29 / D, Rt + tubeW * 1.6); ctx.fillText(plusLbl, ex, ey); ctx.fillText(minusLbl, -ex, ey);
+  // ball rolls to the physically lower end
+  const dv = devAngle(); const phi = clamp(-dv * sgn, -32, 32) / D; const [bx2, by2] = P(phi);
+  const rec = scan.running && scan.phase === 'rec';
+  const v = M.state === 'locked' && !scan.running ? M.lockVal : atr(); const c2 = cls(v);
+  if (M.state === 'locked' && !scan.running) { const [lx, ly] = P(clamp(-(M.lockVal * sideFactor(pz)) * sgn, -32, 32) / D); ctx.strokeStyle = col.gold; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, tubeW * .66, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = M.state === 'away' && !rec ? 'rgba(255,255,255,.5)' : col[c2.k]; ctx.beginPath(); ctx.arc(bx2, by2, tubeW * .42, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(bx2 - tubeW * .12, by2 - tubeW * .13, tubeW * .12, 0, Math.PI * 2); ctx.fill();
+  // big value
+  const ry = y0 + tubeW + clamp(H * .16, 34, 80);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = M.state === 'locked' || rec ? col[c2.k] : col.ink;
+  ctx.font = `600 ${Math.min(clamp(H * .22, 40, 104), W / 4.8)}px ${css('--f-num')}`;
+  ctx.fillText(STU.upright && !scan.running ? '—' : `${fmt(Math.abs(v))}°${Math.abs(v) < .5 ? '' : v > 0 ? ' P' : ' L'}`, 0, ry);
+  const sub = ry + clamp(H * .14, 30, 64);
+  ctx.font = `500 ${clamp(H * .05, 12, 16)}px ${css('--f-num')}`;
+  if (rec) {
+    // live profile while scanning
+    const d = scan.data, t = (performance.now() - scan.t0) / 1000, pw = W * .46, ph = 30, base = sub + 30;
+    ctx.textAlign = 'center'; ctx.fillStyle = col.muted; ctx.fillText(`Nahrávám ${fmt(t)} s · posouvejte ke kříži`, 8, sub);
+    ctx.fillStyle = col.bad; ctx.beginPath(); ctx.arc(-ctx.measureText(`Nahrávám ${fmt(t)} s · posouvejte ke kříži`).width / 2 - 6, sub, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = col.faint; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-pw / 2, base); ctx.lineTo(pw / 2, base); ctx.stroke();
+    if (d.length > 1) { const T = Math.max(5, d[d.length - 1].t); ctx.strokeStyle = col.gold; ctx.lineWidth = 2; ctx.beginPath(); d.forEach((s, i) => { const X = -pw / 2 + s.t / T * pw, Y = base - clamp(s.a, -15, 15) / 15 * ph / 2; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); }
+  } else {
+    const st0 = M.stableStart ? clamp((performance.now() - M.stableStart) / ST.stableMs, 0, 1) : 0, prog = M.state === 'locked' ? 1 : st0;
+    const pw = W * .12; ctx.fillStyle = col.faint; ctx.fillRect(-pw / 2, sub - 6, pw, 3); ctx.fillStyle = M.state === 'locked' ? col.gold : col.ok; ctx.fillRect(-pw / 2, sub - 6, pw * prog, 3);
+    const arr = M.exam.regions[M.region]; const st = stats(arr);
+    ctx.fillStyle = col.muted; ctx.textAlign = 'center';
+    const trials = [0, 1, 2].map(i => arr[i] != null ? `${fmt(Math.abs(arr[i]))}°${sideShort(arr[i])}` : '–').join('   ');
+    ctx.fillText(`${REG[M.region].name}   ${trials}${st && st.n > 1 ? `   ⌀ ${fmt(Math.abs(st.m))}°${sideShort(st.m)}` : ''}`, 0, sub + 18);
+  }
+  ctx.restore();
+  // controls state
+  const sh = $('#sShutter'), cnt = scan.running && scan.phase === 'count';
+  sh.className = 'shutter' + (rec ? ' rec' : cnt ? ' count' : '');
+  sh.textContent = ''; if (cnt) sh.textContent = Math.max(1, Math.ceil((scan.countEnd - performance.now()) / 1000)); else sh.innerHTML = '<i></i>';
+  $('#sShutTxt').textContent = rec ? 'STOP' : cnt ? 'ZRUŠIT' : 'SKEN';
+  const ce = $('#sCount'); ce.hidden = !cnt; if (cnt) ce.textContent = Math.max(1, Math.ceil((scan.countEnd - performance.now()) / 1000));
+  $('#sTimerTxt').textContent = ST.scanDelay ? ST.scanDelay + ' s' : 'vyp'; $('#sTimer').setAttribute('aria-pressed', !!ST.scanDelay);
+  $('#sHint').textContent = STU.upright && !scan.running ? 'Otočte telefon na šířku a přiložte ho na záda' : cnt ? 'Usaďte telefon u C7. Klepnutím začnete hned.' : rec ? 'Zvednutím telefonu sken skončí' : ST.autoLock ? 'Hodnota se zapíše sama po ustálení, nebo klepněte' : 'Klepnutím kamkoli zapíšete hodnotu';
+}
+
+function loop() {
+  if (studioUpdate()) drawStudio();
+  requestAnimationFrame(loop);
+}
+window.addEventListener('resize', () => { if (view === 'folder') renderDetail(); if (view === 'exam') drawScan();  });
+
+let wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+// iOS needs a user gesture for motion permission and sound: the first tap anywhere unlocks them, no start screen
+let unlocked = false;
+async function unlock() {
+  if (unlocked) return; unlocked = true;
+  audio();
+  try { if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') S.denied = true; } } catch (e) {}
+  try { if ('speechSynthesis' in window) speechSynthesis.getVoices(); } catch (e) {}
+  keepAwake();
+  if (ST.voiceCmd) startVoiceCmd();
+  setTimeout(() => { if (!S.has) { startSim(); if (S.denied) toast('Bez povolení pohybu nelze měřit. Povolte ho v nastavení Safari.'); } }, 1500);
+}
+window.addEventListener('devicemotion', onMotion);
+document.addEventListener('click', unlock, true);
+document.addEventListener('touchend', unlock, true);
+
+renderHeader(); setRegion('th'); renderResults(); bindSettings();
+requestAnimationFrame(loop);
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__skolio = { S, M, ST, scan, GRIP, analyzeScan, atr, spinePitch, show, DB: () => DB };
+})();
+
+/* ---------- zlatý sken přes záda (úvodní obrázek) ---------- */
+(function heroScan() {
+  const hz = document.querySelector('.hz'); if (!hz) return;
+  const img = hz.querySelector('img');
+  const cv = document.createElement('canvas'); cv.className = 'hscan'; cv.setAttribute('aria-hidden', 'true'); hz.appendChild(cv);
+  const chip = document.createElement('div'); chip.className = 'hread'; chip.setAttribute('aria-hidden', 'true'); chip.innerHTML = '<span>ATR</span><b>0,0°</b>'; hz.appendChild(chip);
+  const val = chip.querySelector('b'), ctx = cv.getContext('2d');
+  const IW = 824, IH = 453, SWEEP = 2800, HOLD = 1500, GAP = 7000;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // horní obrys zad na fotografii (px obrázku), dole se křivka v perspektivě narovnává
+  const topY = x => 172 + 0.00052 * (x - 455) * (x - 455) + (x > 455 ? 0.00018 * (x - 455) * (x - 455) : 0);
+  const lineY = (x, p) => { const a = topY(x) + 14; return a + (IH - 25 + 0.35 * (a - 186) - a) * p; };
+  // modelový profil rotace: hrudní hrb vpravo, malá bederní protikřivka
+  const atr = p => 6.2 * Math.exp(-Math.pow((p - .38) / .17, 2)) - 2.1 * Math.exp(-Math.pow((p - .82) / .09, 2));
+  let W = 0, H = 0, R = null, t0 = 0, peak = 0;
+  function fit() {
+    const bw = img.clientWidth, bh = img.clientHeight; if (!bw || !bh) return false;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (bw !== W || bh !== H) { W = bw; H = bh; cv.width = Math.round(bw * d); cv.height = Math.round(bh * d); }
+    const s = Math.min(bw / IW, bh / IH); R = { s: s * d, x: (bw - IW * s) / 2 * d, y: (bh - IH * s) / 2 * d };
+    return true;
+  }
+  const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  function path(p) { ctx.beginPath(); for (let x = -10; x <= IW + 10; x += 12) { const y = lineY(x, p); x < 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } }
+  function draw(p, fade) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    if (p <= 0 || fade <= 0) return;
+    ctx.setTransform(R.s, 0, 0, R.s, R.x, R.y); ctx.globalAlpha = fade; ctx.globalCompositeOperation = 'source-over';
+    // stopa: už prohlédnutá část zad lehce zlatá
+    path(p); for (let x = IW + 10; x >= -10; x -= 12) ctx.lineTo(x, lineY(x, Math.max(0, p - .22)));
+    ctx.closePath();
+    const yA = lineY(455, Math.max(0, p - .22)), yB = lineY(455, p);
+    const g = ctx.createLinearGradient(0, yA, 0, yB); g.addColorStop(0, 'rgba(245,201,92,0)'); g.addColorStop(1, 'rgba(245,201,92,.30)');
+    ctx.fillStyle = g; ctx.fill();
+    // skenovací čára se září
+    path(p); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(245,201,92,.35)'; ctx.lineWidth = 22; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 8; ctx.stroke();
+    ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 2.6; ctx.stroke();
+    // body stupnice podél čáry jako na skoliometru
+    ctx.fillStyle = 'rgba(255,240,200,.9)';
+    for (let x = 95; x <= 815; x += 60) { ctx.beginPath(); ctx.arc(x, lineY(x, p) - 7, 2.2, 0, 7); ctx.fill(); }
+    // přístroj na trnových výběžcích
+    const y = lineY(455, p); ctx.beginPath(); ctx.arc(455, y, 9, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(455, y, 17, 0, 7); ctx.strokeStyle = 'rgba(245,201,92,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    // zlato jen na postavě, ne v pozadí
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(img, 0, 0, IW, IH); ctx.globalCompositeOperation = 'source-over';
+  }
+  const fmt = v => (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + '°';
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    if (document.hidden || !fit()) { t0 = 0; return; }
+    if (!t0) t0 = ts + 600;
+    const e = ts - t0;
+    if (e < 0) return;
+    if (e < SWEEP) {
+      const p = ease(e / SWEEP), a = atr(p); if (Math.abs(a) > Math.abs(peak)) peak = a;
+      draw(p, 1); val.textContent = fmt(a); chip.classList.add('on');
+    } else if (e < SWEEP + HOLD) {
+      draw(1, 1 - (e - SWEEP) / HOLD); val.textContent = 'max ' + fmt(peak);
+    } else {
+      draw(0, 0); if (e > SWEEP + HOLD + 400) chip.classList.remove('on');
+      if (e > SWEEP + HOLD + GAP) { t0 = ts; peak = 0; }
+    }
+  }
+  if (reduce) return;
+  if (img.complete) requestAnimationFrame(tick); else img.addEventListener('load', () => requestAnimationFrame(tick));
+})();
+</script>
+
+</body>
+</html>

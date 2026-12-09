@@ -123,11 +123,21 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .hero{margin:0;flex:1 1 auto;display:grid;align-content:center;justify-items:center;gap:2px}
 .hz{position:relative;display:block;width:min(100%,440px);filter:drop-shadow(0 0 1px rgba(170,205,255,.55)) drop-shadow(0 18px 14px rgba(0,0,0,.55)) drop-shadow(0 34px 30px rgba(0,0,0,.35));animation:tzFloat 7s ease-in-out infinite}
 .hz img{display:block;width:100%;height:auto;max-height:34vh;object-fit:contain;user-select:none;-webkit-user-select:none;pointer-events:none}
-@keyframes tzFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes tzFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.hz{animation:none}}
 .iconbtn{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .iconbtn svg{width:20px;height:20px}
 @media (max-height:500px){.hz img{max-height:28vh}.hero figcaption{display:none}.home{gap:8px}.hbtn.primary{min-height:52px}.hbtn{min-height:46px}}
+/* zlatý sken přes záda v úvodním obrázku */
+.hz .hscan{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.hz .hread{position:absolute;left:4%;bottom:7%;display:flex;align-items:baseline;gap:6px;padding:5px 10px 5px 9px;border-radius:999px;background:rgba(13,16,23,.62);border:1px solid rgba(245,201,92,.5);color:#f5c95c;font:600 13px var(--f-num);letter-spacing:.02em;opacity:0;-webkit-transition:opacity .5s;transition:opacity .5s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hz .hread span{font:600 10px var(--f-ui);letter-spacing:.12em;color:rgba(245,201,92,.75)}
+.hz .hread.on{opacity:1}
+/* autorská značka (stejná jako v aplikaci Cobbův úhel) */
+.author{margin:2px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;font:500 11px var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:#8592ad}
+.author b{font-weight:600;color:#c9d5ec}
+.author i{display:block;width:18px;height:1.5px;border-radius:1px;background:#f5c95c;opacity:.85}
+.gauthor{margin:14px 0 4px;text-align:center;font-size:.8rem;color:var(--muted)}
 .hero figcaption{font-size:.85rem;color:var(--on-glass-dim);letter-spacing:.02em}
 .cur{border-radius:18px;padding:14px;display:grid;gap:10px;background:rgba(245,201,92,.08);border:1.5px solid rgba(245,201,92,.55)}
 .cur .lbl{font-size:.7rem;font-weight:700;letter-spacing:.08em;color:var(--pt)}
@@ -302,6 +312,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <button class="hbtn ghost" id="tGuide"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/></svg><span>Návod</span></button>
       </div>
     </div>
+    <p class="author"><i aria-hidden="true"></i><span>© <b>Tomáš Debowski</b></span><i aria-hidden="true"></i></p>
     <div class="simctl" id="simCtl" hidden>
       <span class="label">Simulace pacienta</span>
       <label class="small" for="simAtr">Skutečná rotace trupu: <b class="num" id="simAtrVal">6,0°</b></label>
@@ -420,6 +431,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
           <li><b>Diagnózu</b> skoliózy stanoví RTG s Cobbovým úhlem. Fotodokumentaci postavení vede aplikace Posturální profil.</li>
         </ul>
       </details>
+      <p class="gauthor">Autor aplikace: Tomáš Debowski © 2026</p>
     </div>
     <div id="v-settings" class="view" aria-label="Nastavení" hidden>
       <div class="card">
@@ -1560,5 +1572,75 @@ renderHeader(); setRegion('th'); renderResults(); bindSettings();
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__skolio = { S, M, ST, scan, GRIP, analyzeScan, atr, spinePitch, show, DB: () => DB };
+})();
+
+/* ---------- zlatý sken přes záda (úvodní obrázek) ---------- */
+(function heroScan() {
+  const hz = document.querySelector('.hz'); if (!hz) return;
+  const img = hz.querySelector('img');
+  const cv = document.createElement('canvas'); cv.className = 'hscan'; cv.setAttribute('aria-hidden', 'true'); hz.appendChild(cv);
+  const chip = document.createElement('div'); chip.className = 'hread'; chip.setAttribute('aria-hidden', 'true'); chip.innerHTML = '<span>ATR</span><b>0,0°</b>'; hz.appendChild(chip);
+  const val = chip.querySelector('b'), ctx = cv.getContext('2d');
+  const IW = 824, IH = 453, SWEEP = 2800, HOLD = 1500, GAP = 7000;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // horní obrys zad na fotografii (px obrázku), dole se křivka v perspektivě narovnává
+  const topY = x => 172 + 0.00052 * (x - 455) * (x - 455) + (x > 455 ? 0.00018 * (x - 455) * (x - 455) : 0);
+  const lineY = (x, p) => { const a = topY(x) + 14; return a + (IH - 25 + 0.35 * (a - 186) - a) * p; };
+  // modelový profil rotace: hrudní hrb vpravo, malá bederní protikřivka
+  const atr = p => 6.2 * Math.exp(-Math.pow((p - .38) / .17, 2)) - 2.1 * Math.exp(-Math.pow((p - .82) / .09, 2));
+  let W = 0, H = 0, R = null, t0 = 0, peak = 0;
+  function fit() {
+    const bw = img.clientWidth, bh = img.clientHeight; if (!bw || !bh) return false;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (bw !== W || bh !== H) { W = bw; H = bh; cv.width = Math.round(bw * d); cv.height = Math.round(bh * d); }
+    const s = Math.min(bw / IW, bh / IH); R = { s: s * d, x: (bw - IW * s) / 2 * d, y: (bh - IH * s) / 2 * d };
+    return true;
+  }
+  const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  function path(p) { ctx.beginPath(); for (let x = -10; x <= IW + 10; x += 12) { const y = lineY(x, p); x < 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } }
+  function draw(p, fade) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    if (p <= 0 || fade <= 0) return;
+    ctx.setTransform(R.s, 0, 0, R.s, R.x, R.y); ctx.globalAlpha = fade; ctx.globalCompositeOperation = 'source-over';
+    // stopa: už prohlédnutá část zad lehce zlatá
+    path(p); for (let x = IW + 10; x >= -10; x -= 12) ctx.lineTo(x, lineY(x, Math.max(0, p - .22)));
+    ctx.closePath();
+    const yA = lineY(455, Math.max(0, p - .22)), yB = lineY(455, p);
+    const g = ctx.createLinearGradient(0, yA, 0, yB); g.addColorStop(0, 'rgba(245,201,92,0)'); g.addColorStop(1, 'rgba(245,201,92,.30)');
+    ctx.fillStyle = g; ctx.fill();
+    // skenovací čára se září
+    path(p); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(245,201,92,.35)'; ctx.lineWidth = 22; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 8; ctx.stroke();
+    ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 2.6; ctx.stroke();
+    // body stupnice podél čáry jako na skoliometru
+    ctx.fillStyle = 'rgba(255,240,200,.9)';
+    for (let x = 95; x <= 815; x += 60) { ctx.beginPath(); ctx.arc(x, lineY(x, p) - 7, 2.2, 0, 7); ctx.fill(); }
+    // přístroj na trnových výběžcích
+    const y = lineY(455, p); ctx.beginPath(); ctx.arc(455, y, 9, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(455, y, 17, 0, 7); ctx.strokeStyle = 'rgba(245,201,92,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    // zlato jen na postavě, ne v pozadí
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(img, 0, 0, IW, IH); ctx.globalCompositeOperation = 'source-over';
+  }
+  const fmt = v => (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + '°';
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    if (document.hidden || !fit()) { t0 = 0; return; }
+    if (!t0) t0 = ts + 600;
+    const e = ts - t0;
+    if (e < 0) return;
+    if (e < SWEEP) {
+      const p = ease(e / SWEEP), a = atr(p); if (Math.abs(a) > Math.abs(peak)) peak = a;
+      draw(p, 1); val.textContent = fmt(a); chip.classList.add('on');
+    } else if (e < SWEEP + HOLD) {
+      draw(1, 1 - (e - SWEEP) / HOLD); val.textContent = 'max ' + fmt(peak);
+    } else {
+      draw(0, 0); if (e > SWEEP + HOLD + 400) chip.classList.remove('on');
+      if (e > SWEEP + HOLD + GAP) { t0 = ts; peak = 0; }
+    }
+  }
+  if (reduce) return;
+  if (img.complete) requestAnimationFrame(tick); else img.addEventListener('load', () => requestAnimationFrame(tick));
 })();
 </script>
